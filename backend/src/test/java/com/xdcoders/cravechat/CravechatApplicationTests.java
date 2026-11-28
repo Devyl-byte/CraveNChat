@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
-@SpringBootTest
+@SpringBootTest(properties = {"ORDERING_ENABLED=true", "KITCHEN_ACCESS_KEY=integration-test-staff-key-for-local-tests"})
 class CravechatApplicationTests {
     @Autowired MockMvc mvc;
     @Autowired MenuRepository menus;
@@ -42,24 +42,42 @@ class CravechatApplicationTests {
     }
 
     @Test
-    void pricesOrdersFromTheMenuAndListsDemoOrders() throws Exception {
+    void pricesOrdersAndRestrictsTheKitchenQueue() throws Exception {
         MenuItem item = menus.findAll().stream().filter(MenuItem::isAvailable).findFirst().orElseThrow();
-        mvc.perform(post("/api/orders/place").contentType(MediaType.APPLICATION_JSON).content("""
+        mvc.perform(post("/api/orders/place").header("Idempotency-Key", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content("""
                 {"menuItemId":%d,"clientId":"%s","totalAmount":1,"studentId":"injected"}
                 """.formatted(item.getId(), UUID.randomUUID())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.totalAmount").value(item.getPrice()))
                 .andExpect(jsonPath("$.studentId").value(startsWith("Guest-")));
-        mvc.perform(get("/api/orders"))
+        mvc.perform(get("/api/orders")).andExpect(status().isUnauthorized());
+        long id = orders.findAll().getFirst().getId();
+        mvc.perform(post("/api/orders/" + id + "/complete")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/orders").header("Authorization", "Bearer integration-test-staff-key-for-local-tests"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].items").value(item.getName()));
+        mvc.perform(post("/api/orders/" + id + "/complete")
+                .header("Authorization", "Bearer integration-test-staff-key-for-local-tests")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/orders").header("Authorization", "Bearer integration-test-staff-key-for-local-tests"))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void repeatSubmissionCreatesOneTicket() throws Exception {
+        var requestId = UUID.randomUUID();
+        String body = "{\"menuItemId\":" + menus.findAll().getFirst().getId() + ",\"clientId\":\"" + UUID.randomUUID() + "\"}";
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/api/orders/place").header("Idempotency-Key", requestId)
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isCreated());
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(1, orders.count());
     }
 
     @Test
     void rejectsInvalidAndUnavailableItems() throws Exception {
-        mvc.perform(post("/api/orders/place").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(post("/api/orders/place").header("Idempotency-Key", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/orders/place").contentType(MediaType.APPLICATION_JSON).content("""
+        mvc.perform(post("/api/orders/place").header("Idempotency-Key", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content("""
                 {"menuItemId":999999,"clientId":"%s"}
                 """.formatted(UUID.randomUUID())))
                 .andExpect(status().isNotFound());

@@ -1,195 +1,79 @@
 # CraveNChat
 
-CraveNChat is a full-stack portfolio demo for a campus canteen. Browse a menu, place a simulated order, see it arrive in the Demo Kitchen, and try public real-time chat. The React/Vite frontend connects to a Spring Boot API backed by PostgreSQL.
+CraveNChat lets campus customers browse the canteen menu, place pickup orders in rupees, and chat with other visitors. Kitchen staff sign in to view pending tickets and mark orders collected. The application uses React and Vite, Spring Boot with Java 21, and PostgreSQL. Payments are handled outside the application.
 
-## Features
+## Run locally
 
-- Campus menu and simulated orders priced by the backend
-- Read-only Demo Kitchen feed with the 50 most recent demo orders
-- Real-time campus chat and live order updates with WebSocket/STOMP
-- Rule-based food recommendations using menu tags
-- PostgreSQL-backed persistence with Spring Data JPA
-- React frontend built with Vite, Tailwind CSS, React Router, Axios, and Lucide icons
-
-## Project Structure
-
-```text
-CraveNChat/
-├── backend/                 # Spring Boot REST API
-│   ├── src/main/java/
-│   ├── src/main/resources/
-│   ├── pom.xml
-│   └── mvnw / mvnw.cmd
-├── frontend/                # React + Vite client
-│   ├── src/
-│   ├── package.json
-│   └── vite.config.js
-├── .gitignore
-└── README.md
-```
-
-## Prerequisites
-
-Install these before running the project:
-
-- Java 21
-- Node.js 24
-- npm
-- PostgreSQL
-
-## Backend Setup
-
-1. Create a PostgreSQL database:
-
-```sql
-CREATE DATABASE "craveChatDB";
-```
-
-2. Create the backend config file:
+Install Java 21, Node.js 24 with npm, and PostgreSQL. Create an empty PostgreSQL database named `craveChatDB`. Run these commands in PowerShell from the repository root.
 
 ```powershell
-cd "backend"
-copy "src\main\resources\application.properties.example" "src\main\resources\application.properties"
+cd backend
+Copy-Item src/main/resources/application.properties.example src/main/resources/application.properties
 ```
 
-3. Update `src/main/resources/application.properties` with your PostgreSQL username and password:
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/craveChatDB
-spring.datasource.username=your_postgres_username
-spring.datasource.password=your_postgres_password
-```
-
-4. Run the backend:
+Set your PostgreSQL username and password in the copied file. To start the API with starter dishes in an empty local database, run the following in the same terminal.
 
 ```powershell
+$env:SPRING_PROFILES_ACTIVE = 'development'
 .\mvnw.cmd spring-boot:run
 ```
 
-The backend runs at:
-
-```text
-http://localhost:8080
-```
-
-## Frontend Setup
-
-Open a second terminal from the project root.
-
-1. Install dependencies:
+Open a second terminal at the repository root.
 
 ```powershell
-cd "frontend"
+cd frontend
 npm ci
-```
-
-2. Create the frontend environment file:
-
-```powershell
-copy ".env.example" ".env"
-```
-
-3. Confirm the API URL in `.env`:
-
-```env
-VITE_API_BASE_URL=http://localhost:8080/api
-```
-
-4. Run the frontend:
-
-```powershell
 npm run dev
 ```
 
-The frontend usually runs at:
+Open [the local menu](http://localhost:5173). The development client uses the API at `http://localhost:8080/api`. To exercise pickup locally, supply the staff key and ordering switch described below before starting the backend.
 
-```text
-http://localhost:5173
+## Deploy a public instance
+
+1. **Prepare PostgreSQL.** Create a dedicated production database with backups. Supply its JDBC URL and credentials to the backend. The current application creates or updates its tables on startup. Use one backend instance because chat subscriptions and rate limits are held in memory.
+2. **Deploy the API.** Use a Docker web service with the repository root directory setting set to `backend`. The Dockerfile builds the application. Configure the variables below. Set the health check to `/api/menu/available` and confirm it returns JSON over HTTPS. [Render Docker services](https://render.com/docs/docker)
+3. **Deploy the frontend.** In Vercel, import this repository, choose the `frontend` root directory, Vite preset, Node.js 24, `npm ci` install, `npm run build` build and `dist` output. Set `VITE_API_BASE_URL` to your actual HTTPS API origin followed by `/api`. Set `FRONTEND_URL` on the backend to the exact public website origin without a trailing slash. Redeploy the corresponding service after changing either URL. [Vercel Vite guide](https://vercel.com/docs/frameworks/frontend/vite)
+4. **Load the actual menu.** The production profile starts with an empty menu on a new database. In a trusted `psql` session connected to that database, run the commands below for each dish. Enter the canteen's agreed name, price in INR and description. Available items appear on the public menu. Set `is_available` to false when a dish sells out.
+5. **Open pickup.** Give the staff key privately to the person working the counter. Have them open `/kitchen`, sign in and confirm the queue loads. Set `ORDERING_ENABLED=true` on the backend and restart it. Refresh the menu, place one agreed pickup order, check its number and amount against the kitchen ticket, then mark it collected. Set the switch back to false to close intake. Staff can finish existing tickets while intake is closed.
+
+### Backend environment
+
+| Variable | Value |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `production` |
+| `SPRING_DATASOURCE_URL` | PostgreSQL JDBC URL with TLS, such as `jdbc:postgresql://HOST:5432/DATABASE?sslmode=require` |
+| `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Database credentials |
+| `FRONTEND_URL` | Exact HTTPS frontend origin |
+| `KITCHEN_ACCESS_KEY` | Random staff secret of at least 32 characters, stored only on the backend |
+| `ORDERING_ENABLED` | Defaults to `false`. Set to `true` when staff can fulfill orders |
+| `PORT` | Port assigned by the host, defaults to 8080 |
+
+Generate a staff key with `openssl rand -hex 32` or a password manager. Rotating it requires a backend restart and staff must sign in again.
+
+### Enter a menu item with psql
+
+```sql
+\prompt 'Dish name: ' dish
+\prompt 'Description: ' description
+\prompt 'Price in INR: ' price
+\prompt 'Comma-separated tags (snack, noodle, beverage, etc.): ' tags
+INSERT INTO menu_item (name, description, price, ai_tags, is_available)
+SELECT :'dish', :'description', :'price'::numeric, :'tags', true
+WHERE length(trim(:'dish')) > 0 AND :'price'::numeric > 0;
 ```
 
 ## Verification
 
-Backend tests use an in-memory H2 database. Running the full app locally or on Render still requires PostgreSQL. GitHub Actions checks both the frontend and backend on pushes and pull requests.
+Run `.\mvnw.cmd verify` in `backend`. The integration tests use an isolated H2 database. In `frontend`, run `npm run lint` and then `npm run build` with your production `VITE_API_BASE_URL` set. Before opening pickup, confirm that a signed-out visitor cannot view tickets and that two browsers can exchange a message at `/chat`. Campus chat is public and messages are not persisted.
 
-Backend:
+## API
 
-```powershell
-cd "backend"
-.\mvnw.cmd test
-.\mvnw.cmd spring-boot:run
-```
-
-Frontend:
-
-```powershell
-cd "frontend"
-npm run dev
-npm run build
-npm run lint
-```
-
-## API Overview
-
-- `GET /api/menu` - list all menu items
-- `GET /api/menu/available` - list available menu items
-- `POST /api/orders/place` - place an order
-- `GET /api/orders` - list orders
-- `GET /api/ai/ask?query=...` - ask the assistant
-- `WS /ws-canteen` - WebSocket endpoint for chat and live updates
-
-## GitHub Notes
-
-Do not commit local config files or generated folders:
-
-- `frontend/.env`
-- `backend/src/main/resources/application.properties`
-- `node_modules/`
-- `dist/`
-- `target/`
-
-The repository includes `.env.example` and `application.properties.example` so other developers can create their own local config after cloning.
-
-## Portfolio Deployment
-
-The recommended demo setup is:
-
-- Vercel for the React/Vite frontend
-- Render (Docker web service) for the Spring Boot backend
-- Neon or another managed PostgreSQL provider for the database
-
-### 1. Deploy the backend
-
-Create a Render web service from this repository with `backend` as the root directory and Docker as the runtime. Configure these environment variables:
-
-```text
-SPRING_PROFILES_ACTIVE=production
-SPRING_DATASOURCE_URL=jdbc:postgresql://HOST:PORT/DATABASE?sslmode=require
-SPRING_DATASOURCE_USERNAME=your_database_username
-SPRING_DATASOURCE_PASSWORD=your_database_password
-FRONTEND_URL=https://your-project.vercel.app
-```
-
-Render supplies `PORT` automatically. Use `/api/menu` as the health-check path.
-
-### 2. Deploy the frontend
-
-Import the same GitHub repository into Vercel and use these settings:
-
-```text
-Root Directory: frontend
-Framework Preset: Vite
-Build Command: npm run build
-Output Directory: dist
-```
-
-Add this Vercel environment variable to the Production deployment:
-
-```text
-VITE_API_BASE_URL=https://your-backend.onrender.com/api
-```
-
-After Vercel assigns the final frontend URL, update `FRONTEND_URL` on Render and redeploy the backend. Add preview origins individually as a comma-separated list if they also need backend access.
-
-The frontend shows a sample menu immediately and retries the live API in the background. Ordering becomes available when the live menu loads. For a smoke test, open the menu and Demo Kitchen in separate tabs and confirm a demo order reaches the kitchen. Then open Chat in both tabs and confirm a message appears in both.
-
-Use a dedicated demo database. Orders go into a separate `demo_orders` table, and the public feed lists generated guest aliases. Chat is public and unpersisted. The backend uses in-memory rate limits for this single-instance demo.
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/menu/available` | Published dishes available to order |
+| `GET /api/orders/availability` | Whether the kitchen accepts new pickup orders |
+| `POST /api/orders/place` | Submit a menu item ID and guest client UUID. Include a fresh UUID in the `Idempotency-Key` header for each intended order and reuse it for retries |
+| `GET /api/orders` | Staff bearer key required. Returns pending tickets oldest first |
+| `POST /api/orders/{id}/complete` | Staff bearer key required. Marks a pending ticket collected |
+| `GET /api/ai/ask?query=...` | Menu recommendations |
+| `WS /ws-canteen` | Campus chat over STOMP |

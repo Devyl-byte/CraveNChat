@@ -1,36 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { getMenu, placeOrder } from '../services/api';
+import { getMenu, getAvailability, placeOrder } from '../services/api';
 import {
     Coffee, Cookie, Grid2X2, ListFilter, Plus, RefreshCw,
-    Search, Soup, Utensils, X, ArrowDown, ArrowUpRight, CircleCheck, CircleAlert
+    Search, Soup, Utensils, X, ArrowDown, CircleCheck, CircleAlert
 } from 'lucide-react';
 import AiAssistant from '../components/features/AiAssistant';
 import './menu.css';
-
-const demoMenuItems = [
-    {
-        id: 'demo-samosa',
-        name: 'Samosa (2pcs)',
-        price: 20,
-        description: 'Classic crispy potato samosas served with chutney.',
-        aiTags: 'snack, spicy, potato, popular'
-    },
-    {
-        id: 'demo-maggi',
-        name: 'Cheese Maggi',
-        price: 45,
-        description: 'Instant noodles loaded with extra melted cheese.',
-        aiTags: 'noodle, cheesy, quick, hot'
-    },
-    {
-        id: 'demo-coffee',
-        name: 'Cold Coffee',
-        price: 40,
-        description: 'Thick and creamy cold coffee with chocolate syrup.',
-        aiTags: 'beverage, cold, caffeine, sweet'
-    }
-];
 
 const retryDelays = [4000, 10000, 20000];
 const dishPhotos = {
@@ -71,7 +46,8 @@ const Menu = () => {
     const [notice, setNotice] = useState(null);
     const [category, setCategory] = useState('All items');
     const [search, setSearch] = useState('');
-    const menuItems = liveMenu ?? demoMenuItems;
+    const [accepting, setAccepting] = useState(null);
+    const menuItems = liveMenu ?? [];
     const availableCategories = new Set(menuItems.map(categoryFor));
     const activeCategory = availableCategories.has(category) ? category : 'All items';
     const visibleItems = menuItems.filter(item =>
@@ -84,12 +60,20 @@ const Menu = () => {
         let timer;
         const fetchMenu = async (attempt) => {
             try {
-                const { data } = await getMenu(controller.signal);
+                const [{ data }, availability] = await Promise.all([
+                    getMenu(controller.signal), getAvailability(controller.signal).catch(() => null)
+                ]);
                 if (!Array.isArray(data)) throw new Error('Invalid menu response');
-                if (!controller.signal.aborted) setLiveMenu(data);
+                if (controller.signal.aborted) return;
+                setLiveMenu(data);
+                setFailed(false);
+                setAccepting(availability?.data?.acceptingOrders ?? null);
+                timer = setTimeout(() => fetchMenu(0), 60000);
             } catch {
                 if (controller.signal.aborted) return;
                 setFailed(true);
+                setAccepting(false);
+                setLiveMenu(null);
                 if (attempt < retryDelays.length) {
                     timer = setTimeout(() => fetchMenu(attempt + 1), retryDelays[attempt]);
                 }
@@ -103,7 +87,8 @@ const Menu = () => {
     }, [retry]);
 
     const handleOrder = async (item) => {
-        if (liveMenu === null || ordering !== null) return;
+        if (!accepting || ordering !== null) return;
+        if (!window.confirm('Place a pickup order for ' + item.name + ' at ₹' + item.price + '?')) return;
         setOrdering(item.id);
         setNotice(null);
         try {
@@ -112,13 +97,18 @@ const Menu = () => {
                 clientId = crypto.randomUUID();
                 sessionStorage.setItem('cravechat-client-id', clientId);
             }
-            const { data } = await placeOrder({ menuItemId: item.id, clientId });
-            setNotice({ itemId: item.id, text: 'Demo order #' + data.id + ' placed for ' + data.items + '.' });
+            const storageKey = 'cravechat-request-' + item.id;
+            const requestId = sessionStorage.getItem(storageKey) || crypto.randomUUID();
+            sessionStorage.setItem(storageKey, requestId);
+            const { data } = await placeOrder({ menuItemId: item.id, clientId }, requestId);
+            sessionStorage.removeItem(storageKey);
+            setNotice({ itemId: item.id, text: 'Pickup order #' + data.id + ' placed for ' + data.items + '.' });
         } catch (error) {
             const status = error.response?.status;
             const text = status === 429 ? 'Order limit reached. Try again in a minute.'
                 : status === 404 ? 'This item is no longer available.'
-                    : 'Could not confirm the order. Check the Demo Kitchen before trying again.';
+                    : status === 503 ? 'Ordering is closed.' : 'No confirmation received. Retry this dish in this tab to check the same order.';
+            if (status === 503 || status === 404) setRetry(value => value + 1);
             setNotice({ itemId: item.id, text, error: true });
         } finally {
             setOrdering(null);
@@ -157,9 +147,9 @@ const Menu = () => {
                     </div>
                 </div>
 
-                {liveMenu === null && (
+                {(!accepting || liveMenu === null) && (
                     <div className="cm-connection">
-                        <span role="status">{failed ? 'Sample menu · Ordering offline' : 'Sample menu · Connecting…'}</span>
+                        <span role="status">{failed ? 'Menu unavailable. Please try again.' : liveMenu === null ? 'Loading the menu…' : accepting === null ? 'Pickup ordering is temporarily unavailable.' : 'Pickup ordering is closed.'}</span>
                         {failed && <button type="button" aria-label="Retry live menu"
                             onClick={() => { setFailed(false); setRetry(value => value + 1); }}>
                             <RefreshCw size={14} /> Retry
@@ -177,23 +167,23 @@ const Menu = () => {
                                 <div className="cm-card-footer">
                                     <span>{categoryFor(item)}</span>
                                     <button type="button" className="cm-order"
-                                        aria-label={'Place demo order for ' + item.name}
-                                        disabled={liveMenu === null || ordering !== null}
+                                        aria-label={'Place pickup order for ' + item.name}
+                                        disabled={!accepting || ordering !== null}
                                         onClick={() => handleOrder(item)}>
-                                        <Plus size={16} />{ordering === item.id ? 'Placing…' : 'Demo order'}
+                                        <Plus size={16} />{ordering === item.id ? 'Placing…' : 'Order'}
                                     </button>
                                 </div>
                                 <div className="cm-notice" role="status" data-error={notice?.error}>
                                     {notice?.itemId === item.id && <>
                                         {notice.error ? <CircleAlert size={18} /> : <CircleCheck size={18} />}
-                                        <span>{notice.text} <Link to="/kitchen">View kitchen <ArrowUpRight size={14} /></Link></span>
+                                        <span>{notice.text}</span>
                                     </>}
                                 </div>
                             </div>
                         </article>
                     ))}
                 </div>
-                {!visibleItems.length && (
+                {liveMenu !== null && !visibleItems.length && (
                     <div className="cm-empty" role="status">
                         <ListFilter size={24} />
                         <p>{menuItems.length ? 'No dishes match your filters.' : 'No menu items are available right now.'}</p>

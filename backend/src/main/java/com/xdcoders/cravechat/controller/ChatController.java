@@ -2,7 +2,7 @@ package com.xdcoders.cravechat.controller;
 
 import com.xdcoders.cravechat.dto.ChatMessage;
 import com.xdcoders.cravechat.dto.ChatRequest;
-import com.xdcoders.cravechat.service.DemoRateLimiter;
+import com.xdcoders.cravechat.service.FixedWindowRateLimiter;
 import jakarta.validation.Valid;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
@@ -16,7 +16,7 @@ import java.util.Map;
 
 @Controller
 public class ChatController {
-    private final DemoRateLimiter rateLimiter = new DemoRateLimiter(10, 120);
+    private final FixedWindowRateLimiter rateLimiter = new FixedWindowRateLimiter(10, 120);
 
     @MessageMapping("/chat.send")
     @SendTo("/topic/campus-chat")

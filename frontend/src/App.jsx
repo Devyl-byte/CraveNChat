@@ -19,7 +19,7 @@ function App() {
             <Route path="*" element={<p>Page not found. <Link to="/" className="underline">Back to menu</Link></p>} />
           </Routes>
         </main>
-        <footer className="site-foot"><strong>CraveNChat</strong><span>Campus canteen demo</span></footer>
+        <footer className="site-foot"><strong>CraveNChat</strong><span>Campus canteen</span></footer>
       </div>
     </Router>
   );

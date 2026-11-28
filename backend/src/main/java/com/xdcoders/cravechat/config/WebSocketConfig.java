@@ -21,7 +21,7 @@ import java.util.Set;
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private static final Set<String> SUBSCRIPTIONS =
-            Set.of("/topic/orders", "/topic/campus-chat", "/user/queue/chat-errors");
+            Set.of("/topic/campus-chat", "/user/queue/chat-errors");
     @Value("${app.cors.allowed-origins:http://localhost:5173}")
     private String allowedOrigins;
 

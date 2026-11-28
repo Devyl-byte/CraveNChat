@@ -25,11 +25,11 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/orders/place"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/orders/place", "/api/orders/*/complete"))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/menu", "/api/menu/available", "/api/ai/ask", "/api/orders").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/orders/place").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/menu", "/api/menu/available", "/api/ai/ask", "/api/orders", "/api/orders/availability").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/orders/place", "/api/orders/*/complete").permitAll()
                         .requestMatchers(HttpMethod.GET, "/ws-canteen").permitAll()
                         .anyRequest().denyAll()
                 );
@@ -45,7 +45,7 @@ public class SecurityConfig {
                 .filter(origin -> !origin.isEmpty())
                 .toList());
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "OPTIONS"));
-        configuration.setAllowedHeaders(Arrays.asList("Content-Type", "Accept"));
+        configuration.setAllowedHeaders(Arrays.asList("Content-Type", "Accept", "Authorization", "Idempotency-Key"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

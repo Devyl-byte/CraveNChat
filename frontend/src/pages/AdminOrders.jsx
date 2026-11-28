@@ -1,68 +1,79 @@
-import { useState, useEffect } from 'react';
-import { connectWebSocket } from '../services/socket';
-import { ChefHat, ReceiptText, Radio } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { ChefHat, ReceiptText } from 'lucide-react';
 import api from '../services/api';
 
-const AdminOrders = () => {
-    const [orders, setOrders] = useState([]);
-    const [status, setStatus] = useState('connecting');
-    const [feed, setFeed] = useState('loading');
+function KitchenQueue({ accessKey, signOut }) {
+    const [orders, setOrders] = useState(null);
+    const [message, setMessage] = useState('');
+    const [busy, setBusy] = useState(null);
+    const [revision, setRevision] = useState(0);
 
     useEffect(() => {
         const controller = new AbortController();
-        const mergeOrders = incoming => setOrders(current => {
-            const unique = new Map([...current, ...incoming].map(order => [order.id, order]));
-            return Array.from(unique.values()).sort((a, b) => b.id - a.id).slice(0, 50);
-        });
-
-        const refresh = async () => {
+        let timer;
+        async function refresh() {
             try {
-                const { data } = await api.get('/orders', { signal: controller.signal });
-                if (!controller.signal.aborted) {
-                    mergeOrders(data);
-                    setFeed('ready');
+                const { data } = await api.get('/orders', {
+                    headers: { Authorization: 'Bearer ' + accessKey }, signal: controller.signal
+                });
+                if (controller.signal.aborted) return;
+                if (!Array.isArray(data)) throw new Error('Invalid order list');
+                setOrders(data);
+                setMessage('');
+            } catch (error) {
+                if (controller.signal.aborted) return;
+                if (error.response?.status === 401) {
+                    signOut('Access key was rejected.');
+                    return;
                 }
-            } catch {
-                if (!controller.signal.aborted) setFeed('error');
+                setMessage('Kitchen connection lost. Reconnecting…');
             }
-        };
+            timer = setTimeout(refresh, 5000);
+        }
+        refresh();
+        return () => { controller.abort(); clearTimeout(timer); };
+    }, [accessKey, revision, signOut]);
 
-        const unsubscribe = connectWebSocket(
-            order => mergeOrders([order]),
-            '/topic/orders',
-            next => {
-                setStatus(next);
-                if (next === 'connected') void refresh();
-            }
-        );
-        void refresh();
-        return () => {
-            controller.abort();
-            unsubscribe();
-        };
-    }, []);
+    async function complete(id) {
+        setBusy(id);
+        try {
+            await api.post('/orders/' + id + '/complete', null, { headers: { Authorization: 'Bearer ' + accessKey } });
+            setRevision(value => value + 1);
+        } catch (error) {
+            if (error.response?.status === 401) signOut('Sign in again to continue.');
+            else setMessage('Could not confirm completion. Check the refreshed queue.');
+        } finally {
+            setBusy(null);
+        }
+    }
 
-    return (
-        <section className="workspace" aria-labelledby="kitchen-title">
-            <header className="room-heading">
-                <div className="room-mark"><ChefHat /></div>
-                <div><h1 id="kitchen-title">Demo Kitchen</h1><p>The latest 50 demo orders from the canteen.</p></div>
-                <span className={'connection ' + status} role="status"><Radio size={15} />{status === 'connected' ? 'Live updates' : status === 'connecting' ? 'Connecting...' : 'Offline. Reconnecting...'}</span>
-            </header>
-            <div className="feed-title"><h2>Order feed</h2>{feed === 'ready' && <span className="item-count">{orders.length}</span>}</div>
-            {feed === 'loading' && <p role="status">Loading demo orders...</p>}
-            {feed === 'error' && <p role="status">Order history is temporarily unavailable.</p>}
-            {feed === 'ready' && orders.length === 0 && <div className="room-empty"><ReceiptText size={36} /><h3>No demo orders yet</h3><Link to="/">Browse the menu</Link></div>}
-            {orders.length > 0 && <ol className="order-feed">
-                {orders.map(order => <li key={order.id}>
-                    <span className="ticket-symbol"><ReceiptText size={21}/></span>
-                    <div className="ticket-detail"><small>Order #{order.id}</small><h3>{order.items}</h3><span>{order.studentId}</span></div>
-                    <span className="ticket-status">{order.status}</span>
-                    <strong className="ticket-price">₹{order.totalAmount}</strong>
-                </li>)}
-            </ol>}
-        </section>
-    );
-};
-export default AdminOrders;
+    return <>
+        <div className="feed-title"><h2>Pickup queue</h2><button onClick={() => signOut('')}>Sign out</button></div>
+        <p role="status">{message || (orders === null ? 'Connecting to the kitchen…' : orders.length === 0 ? 'All caught up. New orders will appear here.' : '')}</p>
+        <ol className="order-feed">{orders?.map(order => <li key={order.id}>
+            <ReceiptText aria-hidden="true" />
+            <div className="ticket-detail"><small>Pickup #{order.id}</small><h3>{order.items}</h3></div>
+            <strong>₹{order.totalAmount}</strong>
+            <button disabled={busy !== null} onClick={() => complete(order.id)}>Mark collected</button>
+        </li>)}</ol>
+    </>;
+}
+
+export default function AdminOrders() {
+    const [accessKey, setAccessKey] = useState('');
+    const [message, setMessage] = useState('');
+    const signOut = useCallback(reason => { setAccessKey(''); setMessage(reason); }, []);
+    return <section className="workspace kitchen" aria-labelledby="kitchen-title">
+        <header className="room-heading"><div className="room-mark"><ChefHat /></div>
+            <div><h1 id="kitchen-title">Kitchen</h1><p>Staff pickup counter</p></div></header>
+        {accessKey ? <KitchenQueue accessKey={accessKey} signOut={signOut} /> :
+            <form className="staff-login" onSubmit={event => {
+                event.preventDefault();
+                setAccessKey(event.currentTarget.elements.staffKey.value.trim());
+            }}>
+                <label htmlFor="staffKey">Kitchen access key</label>
+                <input name="staffKey" id="staffKey" type="password" autoComplete="current-password" required />
+                <button type="submit">Open kitchen</button><p role="status">{message}</p>
+            </form>}
+    </section>;
+}

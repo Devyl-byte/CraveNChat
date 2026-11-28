@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
-import { BookOpen, ChefHat, MessagesSquare, Soup, FlaskConical } from 'lucide-react';
+import { BookOpen, ChefHat, MessagesSquare, Soup } from 'lucide-react';
 
 const routes = [
     { path: '/', name: 'Menu', Icon: BookOpen },
@@ -14,7 +14,6 @@ export default function Navbar() {
             <nav aria-label="Primary navigation" className="main-nav">
                 {routes.map(route => <NavLink key={route.path} to={route.path} end={route.path === '/'}><route.Icon size={17} />{route.name}</NavLink>)}
             </nav>
-            <span className="demo-label"><FlaskConical size={15} /> Portfolio demo</span>
         </div>
     </header>;
 }

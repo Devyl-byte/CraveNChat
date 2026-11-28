@@ -1,5 +1,6 @@
 package com.xdcoders.cravechat.service;
 
+import org.springframework.context.annotation.Profile;
 import com.xdcoders.cravechat.entity.MenuItem;
 import com.xdcoders.cravechat.repository.MenuRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 
+@Profile({"test", "development"})
 @Component
 public class DataInitializer implements CommandLineRunner {
 

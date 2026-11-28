@@ -77,7 +77,6 @@ export default function AiAssistant({ available, items }) {
                     <p className="cm-reply" role="status">
                         {!items.length ? 'There are no dishes to recommend right now.' : loading ? 'Finding a dish…' : response}
                     </p>
-                    {!available && <p className="cm-source">Recommendations use the sample menu.</p>}
                 </div>
             </dialog>
         </>

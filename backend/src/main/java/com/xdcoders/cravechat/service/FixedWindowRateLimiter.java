@@ -4,14 +4,14 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
-public final class DemoRateLimiter {
+public final class FixedWindowRateLimiter {
     private final int perClient;
     private final int total;
     private final Map<String, Integer> counts = new HashMap<>();
     private long minute = -1;
     private int accepted;
 
-    public DemoRateLimiter(int perClient, int total) {
+    public FixedWindowRateLimiter(int perClient, int total) {
         this.perClient = perClient;
         this.total = total;
     }
