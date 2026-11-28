@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Bot, X, Send, Sparkles } from 'lucide-react';
 import { askAi } from '../../services/api';
 
-const AiAssistant = () => {
+const AiAssistant = ({ available }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState("");
     const [response, setResponse] = useState("");
@@ -10,14 +10,14 @@ const AiAssistant = () => {
 
     const handleAsk = async (e) => {
         e.preventDefault();
-        if (!query.trim()) return;
+        if (!available || loading || query.trim().length < 2) return;
 
         setLoading(true);
         try {
-            const res = await askAi(query);
+            const res = await askAi(query.trim());
             setResponse(res.data);
-        } catch (err) {
-            setResponse("Oops! The bot is taking a nap. Is the backend running?");
+        } catch {
+            setResponse("Recommendations are temporarily unavailable.");
         } finally {
             setLoading(false);
         }
@@ -28,6 +28,8 @@ const AiAssistant = () => {
             {/* Toggle Button */}
             <button 
                 onClick={() => setIsOpen(!isOpen)}
+                aria-expanded={isOpen}
+                aria-label={isOpen ? 'Close menu recommender' : 'Open menu recommender'}
                 className="bg-orange-500 text-white p-4 rounded-full shadow-2xl hover:bg-orange-600 transition-transform hover:scale-110 flex items-center gap-2"
             >
                 {isOpen ? <X size={24} /> : <><Bot size={24} /> <span className="font-bold text-sm">Ask Crave-Bot</span></>}
@@ -35,19 +37,19 @@ const AiAssistant = () => {
 
             {/* Chat Window */}
             {isOpen && (
-                <div className="absolute bottom-20 right-0 w-80 bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col animate-in slide-in-from-bottom-4 duration-300">
+                <div className="absolute bottom-20 right-0 w-80 max-w-[calc(100vw-3rem)] bg-white rounded-lg shadow-xl border border-gray-100 overflow-hidden flex flex-col">
                     <div className="bg-orange-500 p-4 text-white flex items-center gap-2">
                         <Sparkles size={18} />
-                        <span className="font-bold">AI Food Suggestion</span>
+                        <span className="font-bold">Menu Recommender</span>
                     </div>
 
-                    <div className="p-4 h-48 overflow-y-auto text-sm text-gray-700 bg-gray-50">
-                        {response ? (
+                    <div className="p-4 h-48 overflow-y-auto text-sm text-gray-700 bg-gray-50" role="status">
+                        {!available ? <p>Waiting for the live menu.</p> : response ? (
                             <div className="bg-white p-3 rounded-2xl border border-gray-100 italic">
                                 "{response}"
                             </div>
                         ) : (
-                            <p className="text-gray-400">Ask me: "What's spicy?" or "I want something cheesy under 50"</p>
+                            <p className="text-gray-600">Try spicy, cheesy, or cold.</p>
                         )}
                         {loading && <div className="mt-2 animate-pulse text-orange-500">Thinking...</div>}
                     </div>
@@ -56,11 +58,15 @@ const AiAssistant = () => {
                         <input 
                             type="text" 
                             value={query}
+                            maxLength={80}
+                            aria-label="Food preference"
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Type here..."
-                            className="flex-1 text-sm p-2 bg-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                            className="min-w-0 flex-1 text-sm p-2 bg-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                         />
-                        <button type="submit" className="text-orange-500 hover:text-orange-600">
+                        <button type="submit" aria-label="Get recommendation" title="Get recommendation"
+                            disabled={!available || loading || query.trim().length < 2}
+                            className="text-orange-700 disabled:text-gray-400">
                             <Send size={20} />
                         </button>
                     </form>

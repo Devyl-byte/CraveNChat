@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 import Navbar from './components/layout/Navbar';
 import Menu from './pages/Menu';
 import Chat from './pages/Chat';
@@ -13,7 +13,9 @@ function App() {
           <Routes>
             <Route path="/" element={<Menu />} />
             <Route path="/chat" element={<Chat />}/>
-            <Route path="/admin" element={<AdminOrders/>}/>
+            <Route path="/kitchen" element={<AdminOrders />} />
+            <Route path="/admin" element={<Navigate to="/kitchen" replace />} />
+            <Route path="*" element={<p>Page not found. <Link to="/" className="underline">Back to menu</Link></p>} />
           </Routes>
         </main>
       </div>

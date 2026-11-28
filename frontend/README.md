@@ -5,7 +5,7 @@ React/Vite frontend for CraveNChat.
 ## Run Locally
 
 ```powershell
-npm install
+npm ci
 copy ".env.example" ".env"
 npm run dev
 ```

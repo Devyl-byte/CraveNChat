@@ -8,6 +8,7 @@ dist-ssr/
 # Backend build output
 target/
 build/
+.m2-verify/
 
 # Local environment and machine-specific files
 .env

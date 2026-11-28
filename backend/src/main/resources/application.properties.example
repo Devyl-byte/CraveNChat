@@ -1,15 +1,18 @@
 spring.application.name=cravechat
 
 # PostgreSQL connection
-spring.datasource.url=jdbc:postgresql://localhost:5432/craveChatDB
-spring.datasource.username=your_postgres_username
-spring.datasource.password=your_postgres_password
+spring.datasource.url=${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/craveChatDB}
+spring.datasource.username=${SPRING_DATASOURCE_USERNAME:your_postgres_username}
+spring.datasource.password=${SPRING_DATASOURCE_PASSWORD:your_postgres_password}
 spring.datasource.driver-class-name=org.postgresql.Driver
 
 # JPA / Hibernate
 spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
+spring.jpa.show-sql=${SPRING_JPA_SHOW_SQL:true}
 spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
 
 # Backend port
-server.port=8080
+server.port=${PORT:8080}
+
+# Comma-separated frontend origins are supported.
+app.cors.allowed-origins=${FRONTEND_URL:http://localhost:5173}

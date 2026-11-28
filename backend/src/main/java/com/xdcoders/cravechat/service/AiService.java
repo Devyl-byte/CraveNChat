@@ -4,7 +4,9 @@ import com.xdcoders.cravechat.entity.MenuItem;
 import com.xdcoders.cravechat.repository.MenuRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import java.util.List;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -14,20 +16,15 @@ public class AiService {
     private MenuRepository menuRepository;
 
     public String getRecommendation(String userQuery) {
-        List<MenuItem> items = menuRepository.findAll();
-
-        // This is where you'd normally call the Gemini API.
-        // For the prototype demo, we use "Prompt Logic" to simulate the AI:
-        String menuContext = items.stream()
-                .map(i -> i.getName() + " (₹" + i.getPrice() + ") - Tags: " + i.getAiTags())
-                .collect(Collectors.joining(", "));
-
-        if (userQuery.toLowerCase().contains("spicy")) {
-            return "Crave-Bot: I recommend the Samosas! They are our most popular spicy snack today.";
-        } else if (userQuery.toLowerCase().contains("cheese")) {
-            return "Crave-Bot: You should definitely try the Cheese Maggi. It's hot and cheesy!";
-        } else {
-            return "Crave-Bot: Based on the menu, the Cold Coffee is a great choice to pair with any snack!";
-        }
+        Set<String> words = Arrays.stream(userQuery.toLowerCase(Locale.ROOT).split("[^a-z]+"))
+                .collect(Collectors.toSet());
+        return menuRepository.findAll().stream()
+                .filter(MenuItem::isAvailable)
+                .filter(item -> item.getAiTags() != null && Arrays.stream(item.getAiTags().split(","))
+                        .map(tag -> tag.strip().toLowerCase(Locale.ROOT))
+                        .anyMatch(words::contains))
+                .findFirst()
+                .map(item -> "Crave-Bot suggests " + item.getName() + ".")
+                .orElse("Try asking for spicy, cheesy, cold, sweet, quick, or popular food.");
     }
 }

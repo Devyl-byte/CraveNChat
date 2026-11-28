@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 @Entity
-@Table(name = "canteen_orders") // This prevents the 'order' keyword conflict
+@Table(name = "demo_orders")
 @Data
 public class Order {
     @Id

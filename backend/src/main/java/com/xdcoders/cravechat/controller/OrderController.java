@@ -1,8 +1,10 @@
 package com.xdcoders.cravechat.controller;
 
 import com.xdcoders.cravechat.entity.Order;
-import com.xdcoders.cravechat.repository.OrderRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.xdcoders.cravechat.dto.PlaceOrderRequest;
+import com.xdcoders.cravechat.service.OrderService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,28 +12,26 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/orders")
-@CrossOrigin(origins = "http://localhost:5173")
 public class OrderController {
 
-    @Autowired
-    private OrderRepository orderRepository;
+    private final OrderService orderService;
+    private final SimpMessagingTemplate messagingTemplate;
 
-    @Autowired
-    private SimpMessagingTemplate messagingTemplate; // The "Megaphone"
+    public OrderController(OrderService orderService, SimpMessagingTemplate messagingTemplate) {
+        this.orderService = orderService;
+        this.messagingTemplate = messagingTemplate;
+    }
 
     @PostMapping("/place")
-    public Order placeOrder(@RequestBody Order order) {
-        order.setStatus("PENDING");
-        Order savedOrder = orderRepository.save(order);
-
-        // This is the magic line: It pushes the new order to the Admin Dashboard instantly
+    @ResponseStatus(HttpStatus.CREATED)
+    public Order placeOrder(@Valid @RequestBody PlaceOrderRequest request) {
+        Order savedOrder = orderService.placeOrder(request);
         messagingTemplate.convertAndSend("/topic/orders", savedOrder);
-
         return savedOrder;
     }
 
     @GetMapping
     public List<Order> getAllOrders() {
-        return orderRepository.findAll();
+        return orderService.recentOrders();
     }
 }

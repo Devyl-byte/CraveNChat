@@ -1,20 +1,4 @@
 package com.xdcoders.cravechat.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-public class ChatMessage {
-    private String content;
-    private String sender;
-    private MessageType type;
-
-    public enum MessageType {
-        CHAT,
-        JOIN,
-        LEAVE
-    }
+public record ChatMessage(String content, String sender) {
 }

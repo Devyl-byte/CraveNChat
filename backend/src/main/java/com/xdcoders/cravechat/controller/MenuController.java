@@ -9,7 +9,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/menu")
-@CrossOrigin(origins = "*") // Allows your React frontend to talk to this backend
 public class MenuController {
 
     @Autowired

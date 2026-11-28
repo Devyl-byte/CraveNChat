@@ -1,51 +1,68 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { connectWebSocket } from '../services/socket';
-import { Clock, CheckCircle, ChefHat } from 'lucide-react';
+import { Clock, ChefHat } from 'lucide-react';
 import api from '../services/api';
 
 const AdminOrders = () => {
     const [orders, setOrders] = useState([]);
+    const [status, setStatus] = useState('connecting');
+    const [feed, setFeed] = useState('loading');
 
-    // 1. Fetch existing orders on load
     useEffect(() => {
-        api.get("/orders").then(res => {
-            setOrders(res.data.reverse()); // Show newest first
+        const controller = new AbortController();
+        const mergeOrders = incoming => setOrders(current => {
+            const unique = new Map([...current, ...incoming].map(order => [order.id, order]));
+            return Array.from(unique.values()).sort((a, b) => b.id - a.id).slice(0, 50);
         });
 
-        // 2. Listen for NEW orders in real-time
-        connectWebSocket((newOrder) => {
-            if (newOrder.items) { 
-                setOrders(prev => [newOrder, ...prev]);
-                // Play a subtle notification sound if you want to be fancy!
+        const refresh = async () => {
+            try {
+                const { data } = await api.get('/orders', { signal: controller.signal });
+                if (!controller.signal.aborted) {
+                    mergeOrders(data);
+                    setFeed('ready');
+                }
+            } catch {
+                if (!controller.signal.aborted) setFeed('error');
             }
-        });
+        };
+
+        const unsubscribe = connectWebSocket(
+            order => mergeOrders([order]),
+            '/topic/orders',
+            next => {
+                setStatus(next);
+                if (next === 'connected') void refresh();
+            }
+        );
+        void refresh();
+        return () => {
+            controller.abort();
+            unsubscribe();
+        };
     }, []);
 
     return (
         <div className="max-w-5xl mx-auto p-4">
-            <div className="flex justify-between items-center mb-10">
-                <h1 className="text-4xl font-black text-gray-900 flex items-center gap-3">
-                    <ChefHat className="text-orange-500" size={40} /> KITCHEN LIVE
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-8">
+                <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
+                    <ChefHat className="text-orange-600" size={32} /> Demo Kitchen
                 </h1>
-                <div className="flex items-center gap-2 bg-green-100 text-green-700 px-4 py-2 rounded-full text-sm font-bold">
-                    <span className="relative flex h-3 w-3">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-                    </span>
-                    LIVE CONNECTION ACTIVE
+                <div className={status === 'connected' ? 'text-green-800 text-sm' : 'text-gray-600 text-sm'} role="status">
+                    {status === 'connected' ? 'Live updates' : status === 'connecting' ? 'Connecting...' : 'Offline. Reconnecting...'}
                 </div>
             </div>
 
             <div className="grid gap-6">
-                <div className="mb-4 text-gray-600 font-medium">
-    Showing {orders.length} active orders for today.
-</div>
+                {feed === 'loading' && <p>Loading demo orders...</p>}
+                {feed === 'error' && <p role="status" className="text-amber-800">Order history is temporarily unavailable.</p>}
+                {feed === 'ready' && orders.length === 0 && <p>No demo orders yet.</p>}
                 {orders.map((order) => (
-                    <div key={order.id} className="bg-white p-8 rounded-3xl shadow-xl border-l-8 border-orange-500 flex justify-between items-center transform transition-all hover:scale-[1.01]">
+                    <div key={order.id} className="bg-white p-5 rounded-lg border border-gray-200 border-l-4 border-l-orange-600 flex flex-wrap gap-4 justify-between items-center">
                         <div>
                             <span className="text-xs font-bold text-gray-400 tracking-widest uppercase">Order #{order.id}</span>
                             <h2 className="text-2xl font-bold text-gray-800 mt-1">{order.items}</h2>
-                            <p className="text-gray-500 font-medium">Student: <span className="text-gray-800">{order.studentId}</span></p>
+                            <p className="text-gray-600">{order.studentId}</p>
                         </div>
                         
                         <div className="flex items-center gap-6">
@@ -55,9 +72,6 @@ const AdminOrders = () => {
                                 </p>
                                 <p className="text-2xl font-black text-gray-900">₹{order.totalAmount}</p>
                             </div>
-                            <button className="bg-green-500 text-white p-4 rounded-2xl hover:bg-green-600 transition-colors shadow-lg shadow-green-100">
-                                <CheckCircle size={28} />
-                            </button>
                         </div>
                     </div>
                 ))}
