@@ -6,9 +6,12 @@
     --line: #d7ddd4;
     --lime: #d9f875;
     --display: "Bricolage Grotesque Variable", sans-serif;
+    --editorial: "Playfair Display SC", Georgia, serif;
+    --tomato: #bb3026;
+    --gold: #ffe197;
     color: var(--forest);
     background: var(--paper);
-    font-family: "DM Sans Variable", sans-serif;
+    font-family: "Karla Variable", sans-serif;
     font-synthesis: none;
 }
 * { box-sizing: border-box; }
@@ -94,4 +97,17 @@ button:disabled { cursor: not-allowed; }
 @media(max-width:380px) {
     .demo-label { display:none; }
     .main-nav a { gap:4px; font-size:12px; white-space:nowrap; }
+}
+@media(max-width:580px) {
+    html { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+    .app-shell { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+    .mast-inner { min-height: 60px; padding-block: 8px; }
+    .main-nav {
+        position: fixed; z-index: 5; inset: auto 0 0; background: var(--paper);
+        border-top: 1px solid var(--line); padding: 5px 12px calc(5px + env(safe-area-inset-bottom));
+        display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px;
+    }
+    .main-nav a { min-height: 49px; flex-direction: column; gap: 1px; padding: 4px; }
+    .main-nav a.active { background: #f8e5df; color: #93281f; }
+    .demo-label { display: inline-flex; }
 }

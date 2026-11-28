@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getMenu, placeOrder } from '../services/api';
 import {
     Coffee, Cookie, Grid2X2, ListFilter, Plus, RefreshCw,
-    Search, Soup, Utensils, X
+    Search, Soup, Utensils, X, ArrowDown, ArrowUpRight, CircleCheck, CircleAlert
 } from 'lucide-react';
 import AiAssistant from '../components/features/AiAssistant';
 import './menu.css';
@@ -33,9 +34,9 @@ const demoMenuItems = [
 
 const retryDelays = [4000, 10000, 20000];
 const dishPhotos = {
-    'samosa (2pcs)': '/images/samosa.jpg',
-    'cheese maggi': '/images/noodles.jpg',
-    'cold coffee': '/images/coffee.jpg'
+    'samosa (2pcs)': '/images/samosa.webp',
+    'cheese maggi': '/images/noodles.webp',
+    'cold coffee': '/images/coffee.webp'
 };
 const categories = [
     { name: 'All items', icon: Grid2X2 },
@@ -112,13 +113,13 @@ const Menu = () => {
                 sessionStorage.setItem('cravechat-client-id', clientId);
             }
             const { data } = await placeOrder({ menuItemId: item.id, clientId });
-            setNotice({ text: 'Demo order #' + data.id + ' placed for ' + data.items + '.' });
+            setNotice({ itemId: item.id, text: 'Demo order #' + data.id + ' placed for ' + data.items + '.' });
         } catch (error) {
             const status = error.response?.status;
             const text = status === 429 ? 'Order limit reached. Try again in a minute.'
                 : status === 404 ? 'This item is no longer available.'
                     : 'Could not confirm the order. Check the Demo Kitchen before trying again.';
-            setNotice({ text, error: true });
+            setNotice({ itemId: item.id, text, error: true });
         } finally {
             setOrdering(null);
         }
@@ -128,7 +129,7 @@ const Menu = () => {
         <div className="campus-menu">
             <section className="cm-hero" aria-labelledby="cm-title">
                 <h1 id="cm-title">Campus <span>Canteen</span></h1>
-                <a href="#canteen-menu" className="cm-browse"><Utensils size={17} /> Browse menu</a>
+                <a href="#canteen-menu" className="cm-browse">Browse menu <ArrowDown size={17} /></a>
             </section>
 
             <section id="canteen-menu" aria-labelledby="cm-menu-title" tabIndex={-1}>
@@ -165,22 +166,28 @@ const Menu = () => {
                         </button>}
                     </div>
                 )}
-                <div className="cm-notice" role="status" data-error={notice?.error}>{notice?.text}</div>
+                <span className="sr-only" role="status" aria-atomic="true">{visibleItems.length} {visibleItems.length === 1 ? 'dish' : 'dishes'} shown</span>
                 <div className="cm-grid">
                     {visibleItems.map(item => (
                         <article key={item.id} className="cm-card">
                             <DishPhoto name={item.name} />
                             <div className="cm-card-body">
-                                <h3>{item.name}</h3>
+                                <div className="cm-dish-title"><h3>{item.name}</h3><strong>₹{item.price}</strong></div>
                                 <p>{item.description}</p>
                                 <div className="cm-card-footer">
-                                    <strong>₹{item.price}</strong>
+                                    <span>{categoryFor(item)}</span>
                                     <button type="button" className="cm-order"
                                         aria-label={'Place demo order for ' + item.name}
                                         disabled={liveMenu === null || ordering !== null}
                                         onClick={() => handleOrder(item)}>
                                         <Plus size={16} />{ordering === item.id ? 'Placing…' : 'Demo order'}
                                     </button>
+                                </div>
+                                <div className="cm-notice" role="status" data-error={notice?.error}>
+                                    {notice?.itemId === item.id && <>
+                                        {notice.error ? <CircleAlert size={18} /> : <CircleCheck size={18} />}
+                                        <span>{notice.text} <Link to="/kitchen">View kitchen <ArrowUpRight size={14} /></Link></span>
+                                    </>}
                                 </div>
                             </div>
                         </article>

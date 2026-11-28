@@ -24,12 +24,12 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    min-height: clamp(19rem, 31vw, 28rem);
+    min-height: 21rem;
     padding: clamp(2rem, 4.8vw, 4.75rem);
     border-radius: 8px;
     overflow: hidden;
     background-color: var(--ink);
-    background-image: linear-gradient(90deg, rgb(8 33 22 / 55%), rgb(12 38 25 / 35%) 32%, transparent 63%), url('/images/canteen.jpg');
+    background-image: linear-gradient(90deg, rgb(8 33 22 / 55%), rgb(12 38 25 / 35%) 32%, transparent 63%), url('/images/canteen.webp');
     background-position: center, center 54%;
     background-size: cover;
 }
@@ -37,14 +37,14 @@
 .campus-menu .cm-hero h1 {
     margin: 0;
     color: var(--paper);
-    font-family: var(--display);
-    font-size: 6.25rem;
-    font-weight: 800;
+    font-family: var(--editorial);
+    font-size: 4.9rem;
+    font-weight: 700;
     letter-spacing: 0;
-    line-height: .88;
+    line-height: .98;
 }
 
-.campus-menu .cm-hero h1 span { display: block; color: var(--lime); }
+.campus-menu .cm-hero h1 span { display: block; color: var(--gold); }
 .campus-menu .cm-hero h1 span::after {
     content: '';
     display: inline-block;
@@ -67,9 +67,9 @@
 .campus-menu .cm-browse {
     margin-top: 1.75rem;
     padding: .72rem 1.15rem;
-    background: var(--lime);
+    background: var(--gold);
     color: var(--ink);
-    border-radius: 2rem;
+    border-radius: .35rem;
     font-size: .95rem;
     text-decoration: none;
 }
@@ -86,8 +86,8 @@
 .campus-menu .cm-heading { padding: clamp(1.8rem, 3.5vw, 3.25rem) 0 1.15rem; }
 .campus-menu .cm-heading h2 {
     margin: 0;
-    font-family: var(--display);
-    font-size: 2.65rem;
+    font-family: var(--editorial);
+    font-size: 2.45rem;
     line-height: 1.05;
     font-weight: 750;
     letter-spacing: 0;
@@ -193,6 +193,11 @@
     flex-direction: column;
     padding: clamp(1rem, 1.6vw, 1.5rem);
 }
+.campus-menu .cm-dish-title { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.campus-menu .cm-dish-title strong { font: 700 1.3rem var(--display); font-variant-numeric: tabular-nums; }
+.campus-menu .cm-card-footer > span { color: var(--muted); font-weight: 600; font-size: .875rem; }
+.campus-menu .cm-card .cm-notice:not(:empty) { display: flex; align-items: flex-start; gap: .55rem; margin-bottom: 0; padding: .8rem; line-height: 1.4; }
+.campus-menu .cm-notice a { display: inline-flex; align-items: center; text-decoration: underline; font-weight: 700; }
 
 .campus-menu .cm-card h3 {
     font-family: var(--display);
@@ -208,11 +213,11 @@
 .campus-menu .cm-order {
     padding: .5rem .8rem;
     color: white;
-    background: var(--ink);
-    border-radius: 2rem;
+    background: var(--tomato);
+    border-radius: .35rem;
     font-size: .875rem;
 }
-.campus-menu .cm-order:hover:not(:disabled) { color: var(--ink); background: var(--lime); }
+.campus-menu .cm-order:hover:not(:disabled) { background: #90271f; }
 .campus-menu .cm-order:disabled { background: #edf0e9; color: #606e64; }
 .campus-menu .cm-empty { display: grid; justify-items: center; gap: .7rem; padding: 3rem 1rem; text-align: center; }
 .campus-menu .cm-empty button { text-decoration: underline; font-weight: 600; }
@@ -241,6 +246,10 @@
 .campus-menu .cm-suggestions:not(:empty) { margin-top: .75rem; }
 .campus-menu .cm-suggestions button { text-transform: capitalize; }
 .campus-menu .cm-source { margin: 1rem 0 0; color: var(--muted); font-size: .875rem; }
+.campus-menu :is(button, .cm-browse) { min-height: 44px; min-width: 44px; transition: background-color 160ms, color 160ms; }
+.campus-menu .cm-tools { padding-block: .6rem; border-block: 1px solid var(--line); }
+.campus-menu .cm-search { border-radius: .35rem; }
+.campus-menu .cm-search input { min-height: 44px; }
 
 @media (max-width: 56rem) {
     .campus-menu .cm-hero h1 { font-size: 4.75rem; }
@@ -250,7 +259,7 @@
 @media (max-width: 40rem) {
     .campus-menu .cm-hero {
         background-position: center, 38% center;
-        background-image: linear-gradient(90deg, rgb(8 33 22 / 78%), rgb(8 33 22 / 48%) 65%, rgb(8 33 22 / 14%)), url('/images/canteen.jpg');
+        background-image: linear-gradient(90deg, rgb(8 33 22 / 78%), rgb(8 33 22 / 48%) 65%, rgb(8 33 22 / 14%)), url('/images/canteen.webp');
     }
     .campus-menu .cm-hero h1 { font-size: 3.5rem; }
     .campus-menu .cm-heading h2 { font-size: 2rem; }

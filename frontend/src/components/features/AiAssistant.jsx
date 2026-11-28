@@ -14,6 +14,7 @@ function matchMenu(preference, items) {
 
 export default function AiAssistant({ available, items }) {
     const dialog = useRef(null);
+    const input = useRef(null);
     const [query, setQuery] = useState('');
     const [response, setResponse] = useState('');
     const [loading, setLoading] = useState(false);
@@ -45,7 +46,7 @@ export default function AiAssistant({ available, items }) {
     return (
         <>
             <button type="button" className="cm-assistant-trigger" aria-haspopup="dialog"
-                onClick={() => dialog.current.showModal()}>
+                onClick={() => { dialog.current.showModal(); input.current.focus(); }}>
                 <Sparkles size={17} /> Ask Crave-Bot
             </button>
             <dialog ref={dialog} className="cm-dialog" aria-labelledby="cm-bot-title">
@@ -60,7 +61,7 @@ export default function AiAssistant({ available, items }) {
                     <form onSubmit={event => { event.preventDefault(); recommend(query); }}>
                         <label htmlFor="cm-preference">What are you craving?</label>
                         <div className="cm-prompt">
-                            <input id="cm-preference" value={query} maxLength={80} placeholder="A dish or flavour"
+                            <input ref={input} id="cm-preference" value={query} maxLength={80} placeholder="A dish or flavour"
                                 onChange={event => setQuery(event.target.value)} />
                             <button type="submit" aria-label="Get recommendation"
                                 disabled={loading || query.trim().length < 2 || !items.length}>
