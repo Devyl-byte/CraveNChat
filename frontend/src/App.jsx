@@ -7,9 +7,10 @@ import AdminOrders from './pages/AdminOrders';
 function App() {
   return (
     <Router>
-      <div className="min-h-screen bg-gray-50">
+      <div className="app-shell">
+        <a href="#content" className="skip-link">Skip to content</a>
         <Navbar />
-        <main className="container mx-auto px-4 py-8">
+        <main className="app-main" id="content" tabIndex={-1}>
           <Routes>
             <Route path="/" element={<Menu />} />
             <Route path="/chat" element={<Chat />}/>
@@ -18,6 +19,7 @@ function App() {
             <Route path="*" element={<p>Page not found. <Link to="/" className="underline">Back to menu</Link></p>} />
           </Routes>
         </main>
+        <footer className="site-foot"><strong>CraveNChat</strong><span>Campus canteen demo</span></footer>
       </div>
     </Router>
   );

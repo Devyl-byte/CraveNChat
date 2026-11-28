@@ -1,0 +1,267 @@
+.campus-menu {
+    --ink: #163d31;
+    --paper: #fafbf7;
+    --lime: #d9f875;
+    --vermilion: #cf492e;
+    --line: #d8dfd1;
+    --muted: #516259;
+    color: var(--ink);
+    background: var(--paper);
+    padding-bottom: 2rem;
+}
+
+.campus-menu :is(button, a, input):focus-visible {
+    outline: 3px solid var(--vermilion);
+    outline-offset: 3px;
+}
+
+.campus-menu button:not(:disabled), .campus-menu a { cursor: pointer; }
+.campus-menu button:disabled { cursor: default; }
+.campus-menu svg { flex-shrink: 0; }
+
+.campus-menu .cm-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: clamp(19rem, 31vw, 28rem);
+    padding: clamp(2rem, 4.8vw, 4.75rem);
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: var(--ink);
+    background-image: linear-gradient(90deg, rgb(8 33 22 / 55%), rgb(12 38 25 / 35%) 32%, transparent 63%), url('/images/canteen.jpg');
+    background-position: center, center 54%;
+    background-size: cover;
+}
+
+.campus-menu .cm-hero h1 {
+    margin: 0;
+    color: var(--paper);
+    font-family: var(--display);
+    font-size: 6.25rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: .88;
+}
+
+.campus-menu .cm-hero h1 span { display: block; color: var(--lime); }
+.campus-menu .cm-hero h1 span::after {
+    content: '';
+    display: inline-block;
+    width: .13em;
+    height: .13em;
+    margin-left: .055em;
+    border-radius: 50%;
+    background: #fa6745;
+}
+
+.campus-menu :is(.cm-browse, .cm-assistant-trigger, .cm-order, .cm-filters button, .cm-connection button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.campus-menu .cm-browse {
+    margin-top: 1.75rem;
+    padding: .72rem 1.15rem;
+    background: var(--lime);
+    color: var(--ink);
+    border-radius: 2rem;
+    font-size: .95rem;
+    text-decoration: none;
+}
+
+.campus-menu .cm-browse:hover { background: white; }
+.campus-menu #canteen-menu { scroll-margin-top: 5rem; }
+.campus-menu .cm-heading, .campus-menu .cm-tools, .campus-menu .cm-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.campus-menu .cm-heading { padding: clamp(1.8rem, 3.5vw, 3.25rem) 0 1.15rem; }
+.campus-menu .cm-heading h2 {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 2.65rem;
+    line-height: 1.05;
+    font-weight: 750;
+    letter-spacing: 0;
+}
+
+.campus-menu .cm-assistant-trigger {
+    border-radius: 2rem;
+    padding: .6rem .95rem;
+    border: 1px solid #c0cfb4;
+    color: var(--ink);
+    font-size: .9rem;
+    background: #eef4e2;
+}
+
+.campus-menu .cm-assistant-trigger:hover { background: var(--lime); }
+.campus-menu .cm-tools { flex-wrap: wrap; margin-bottom: 1.15rem; }
+.campus-menu .cm-filters, .campus-menu .cm-suggestions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.campus-menu .cm-filters button, .campus-menu .cm-suggestions button {
+    padding: .55rem .85rem;
+    border: 1px solid var(--line);
+    border-radius: 2rem;
+    background: white;
+    font-size: .9rem;
+}
+
+.campus-menu .cm-filters button:hover, .campus-menu .cm-suggestions button:hover { border-color: var(--ink); }
+.campus-menu .cm-filters button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+}
+
+.campus-menu .cm-search, .campus-menu .cm-prompt {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    padding: 0 .85rem;
+    border-radius: .75rem;
+    border: 1px solid var(--line);
+    background: white;
+}
+
+.campus-menu .cm-search { width: min(100%, 15rem); color: var(--muted); }
+.campus-menu :is(.cm-search, .cm-prompt):focus-within { border-color: var(--ink); }
+.campus-menu :is(.cm-search, .cm-prompt) input {
+    width: 100%;
+    min-width: 0;
+    padding: .6rem 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 1rem;
+}
+
+.campus-menu :is(.cm-search, .cm-dialog-head, .cm-prompt) button { display: grid; place-items: center; }
+.campus-menu .cm-connection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    margin: -.25rem 0 .85rem;
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.campus-menu .cm-connection button { padding: .2rem .25rem; color: var(--ink); }
+.campus-menu .cm-connection button:hover { text-decoration: underline; }
+.campus-menu .cm-notice:not(:empty), .campus-menu .cm-reply:not(:empty) {
+    margin: .8rem 0;
+    padding: .8rem 1rem;
+    border-left: 3px solid var(--ink);
+    background: #edf4e7;
+}
+
+.campus-menu .cm-notice[data-error='true'] { border-color: var(--vermilion); background: #fff0e9; }
+.campus-menu .cm-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(.9rem, 2vw, 1.6rem);
+}
+
+.campus-menu .cm-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    background: white;
+}
+
+.campus-menu .cm-photo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1.95;
+    background: #e7eddf;
+    color: #73876a;
+    overflow: hidden;
+}
+
+.campus-menu .cm-photo img { width: 100%; height: 100%; object-fit: cover; }
+.campus-menu .cm-card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1rem, 1.6vw, 1.5rem);
+}
+
+.campus-menu .cm-card h3 {
+    font-family: var(--display);
+    font-size: 1.55rem;
+    font-weight: 730;
+    letter-spacing: 0;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.campus-menu .cm-card p { color: var(--muted); font-size: 1rem; line-height: 1.5; margin: .55rem 0 1.2rem; }
+.campus-menu .cm-card-footer { margin-top: auto; border-top: 1px solid var(--line); padding-top: .9rem; flex-wrap: wrap; }
+.campus-menu .cm-card-footer strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.campus-menu .cm-order {
+    padding: .5rem .8rem;
+    color: white;
+    background: var(--ink);
+    border-radius: 2rem;
+    font-size: .875rem;
+}
+.campus-menu .cm-order:hover:not(:disabled) { color: var(--ink); background: var(--lime); }
+.campus-menu .cm-order:disabled { background: #edf0e9; color: #606e64; }
+.campus-menu .cm-empty { display: grid; justify-items: center; gap: .7rem; padding: 3rem 1rem; text-align: center; }
+.campus-menu .cm-empty button { text-decoration: underline; font-weight: 600; }
+
+.campus-menu .cm-dialog {
+    width: min(26rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: 0 18px 70px #102c2340;
+    color: var(--ink);
+    background: var(--paper);
+}
+.campus-menu .cm-dialog::backdrop { background: rgb(9 30 23 / 55%); }
+.campus-menu .cm-dialog-head { display: flex; align-items: center; gap: .7rem; padding: 1rem 1.3rem; background: var(--ink); color: var(--lime); }
+.campus-menu .cm-dialog-head h3 { font-size: 1.35rem; font-weight: 700; letter-spacing: 0; }
+.campus-menu .cm-dialog-head button { margin-left: auto; padding: .5rem; border-radius: 50%; }
+.campus-menu .cm-dialog-body { padding: 1.35rem; }
+.campus-menu .cm-dialog-body label { display: block; margin-bottom: .75rem; font-weight: 650; }
+.campus-menu .cm-prompt { padding-right: .3rem; }
+.campus-menu .cm-prompt button { padding: .65rem; border-radius: .5rem; background: var(--lime); }
+.campus-menu .cm-prompt button:disabled { background: #edf0e9; color: var(--muted); }
+.campus-menu .cm-suggestions:not(:empty) { margin-top: .75rem; }
+.campus-menu .cm-suggestions button { text-transform: capitalize; }
+.campus-menu .cm-source { margin: 1rem 0 0; color: var(--muted); font-size: .875rem; }
+
+@media (max-width: 56rem) {
+    .campus-menu .cm-hero h1 { font-size: 4.75rem; }
+    .campus-menu .cm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 40rem) {
+    .campus-menu .cm-hero {
+        background-position: center, 38% center;
+        background-image: linear-gradient(90deg, rgb(8 33 22 / 78%), rgb(8 33 22 / 48%) 65%, rgb(8 33 22 / 14%)), url('/images/canteen.jpg');
+    }
+    .campus-menu .cm-hero h1 { font-size: 3.5rem; }
+    .campus-menu .cm-heading h2 { font-size: 2rem; }
+    .campus-menu .cm-hero { min-height: 17rem; padding: 1.25rem; border-radius: 8px; }
+    .campus-menu .cm-grid { grid-template-columns: minmax(0, 1fr); }
+    .campus-menu .cm-search { width: 100%; }
+    .campus-menu .cm-tools { gap: .75rem; }
+    .campus-menu .cm-filters button { gap: .35rem; padding: .5rem .65rem; }
+}
+@media (max-width: 380px) {
+    .campus-menu .cm-heading { gap: .4rem; }
+    .campus-menu .cm-heading h2 { font-size: 1.65rem; }
+    .campus-menu .cm-assistant-trigger { padding: .45rem .7rem; font-size: .82rem; }
+}

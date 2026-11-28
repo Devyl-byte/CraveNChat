@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { getMenu, placeOrder } from '../services/api';
-import { RefreshCw, ShoppingCart } from 'lucide-react';
+import {
+    Coffee, Cookie, Grid2X2, ListFilter, Plus, RefreshCw,
+    Search, Soup, Utensils, X
+} from 'lucide-react';
 import AiAssistant from '../components/features/AiAssistant';
+import './menu.css';
 
 const demoMenuItems = [
     {
@@ -28,14 +32,51 @@ const demoMenuItems = [
 ];
 
 const retryDelays = [4000, 10000, 20000];
+const dishPhotos = {
+    'samosa (2pcs)': '/images/samosa.jpg',
+    'cheese maggi': '/images/noodles.jpg',
+    'cold coffee': '/images/coffee.jpg'
+};
+const categories = [
+    { name: 'All items', icon: Grid2X2 },
+    { name: 'Snacks', icon: Cookie, tag: 'snack' },
+    { name: 'Noodles', icon: Soup, tag: 'noodle' },
+    { name: 'Drinks', icon: Coffee, tag: 'beverage' },
+    { name: 'Other', icon: Utensils }
+];
+
+function categoryFor(item) {
+    const tags = (item.aiTags ?? '').toLowerCase().split(',').map(tag => tag.trim());
+    return categories.find(category => category.tag && tags.includes(category.tag))?.name ?? 'Other';
+}
+
+function DishPhoto({ name }) {
+    const src = dishPhotos[name.toLowerCase().trim()];
+    const [failedSrc, setFailedSrc] = useState(null);
+    return (
+        <div className="cm-photo" aria-hidden="true">
+            {src && src !== failedSrc
+                ? <img src={src} alt="" loading="lazy" onError={() => setFailedSrc(src)} />
+                : <Utensils size={36} strokeWidth={1.25} />}
+        </div>
+    );
+}
 
 const Menu = () => {
     const [liveMenu, setLiveMenu] = useState(null);
     const [retry, setRetry] = useState(0);
     const [failed, setFailed] = useState(false);
-    const [ordering, setOrdering] = useState(false);
+    const [ordering, setOrdering] = useState(null);
     const [notice, setNotice] = useState(null);
+    const [category, setCategory] = useState('All items');
+    const [search, setSearch] = useState('');
     const menuItems = liveMenu ?? demoMenuItems;
+    const availableCategories = new Set(menuItems.map(categoryFor));
+    const activeCategory = availableCategories.has(category) ? category : 'All items';
+    const visibleItems = menuItems.filter(item =>
+        (activeCategory === 'All items' || categoryFor(item) === activeCategory) &&
+        [item.name, item.description, item.aiTags].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+    );
 
     useEffect(() => {
         const controller = new AbortController();
@@ -61,8 +102,8 @@ const Menu = () => {
     }, [retry]);
 
     const handleOrder = async (item) => {
-        if (liveMenu === null || ordering) return;
-        setOrdering(true);
+        if (liveMenu === null || ordering !== null) return;
+        setOrdering(item.id);
         setNotice(null);
         try {
             let clientId = sessionStorage.getItem('cravechat-client-id');
@@ -79,54 +120,82 @@ const Menu = () => {
                     : 'Could not confirm the order. Check the Demo Kitchen before trying again.';
             setNotice({ text, error: true });
         } finally {
-            setOrdering(false);
+            setOrdering(null);
         }
     };
 
     return (
-        <div className="max-w-6xl mx-auto">
-            <header className="mb-8 flex justify-between items-center">
-                <h1 className="text-3xl font-bold text-gray-800">Canteen Menu</h1>
-                <AiAssistant available={liveMenu !== null} />
-            </header>
+        <div className="campus-menu">
+            <section className="cm-hero" aria-labelledby="cm-title">
+                <h1 id="cm-title">Campus <span>Canteen</span></h1>
+                <a href="#canteen-menu" className="cm-browse"><Utensils size={17} /> Browse menu</a>
+            </section>
 
-            {liveMenu === null && (
-                <div className="mb-6 flex items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
-                    <span>{failed ? 'Sample menu. Live ordering is unavailable.' : 'Sample menu while connecting.'}</span>
-                    <button type="button" aria-label="Retry live menu" title="Retry live menu"
-                        disabled={!failed}
-                        onClick={() => { setFailed(false); setRetry(value => value + 1); }}
-                        className="shrink-0 p-2 hover:text-orange-700 disabled:opacity-40">
-                        <RefreshCw size={18} />
-                    </button>
+            <section id="canteen-menu" aria-labelledby="cm-menu-title" tabIndex={-1}>
+                <div className="cm-heading">
+                    <h2 id="cm-menu-title">The menu</h2>
+                    <AiAssistant available={liveMenu !== null} items={menuItems} />
                 </div>
-            )}
-
-            <p className={notice?.error ? 'mb-4 text-red-700' : 'mb-4 text-green-800'} role="status">{notice?.text}</p>
-            {menuItems.length === 0 && <p>No menu items are available right now.</p>}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {menuItems.map(item => (
-                    <div key={item.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
-                        <div className="flex justify-between items-start mb-4">
-                            <h3 className="text-xl font-semibold">{item.name}</h3>
-                            <span className="text-orange-600 font-bold">₹{item.price}</span>
-                        </div>
-                        <p className="text-gray-600 text-sm mb-4">{item.description}</p>
-                        <div className="flex flex-wrap gap-2 mb-6">
-                            {[...new Set((item.aiTags ?? '').split(',').map(tag => tag.trim()).filter(Boolean))].map(tag => (
-                                <span key={tag} className="bg-gray-100 text-gray-500 text-xs px-2 py-1 rounded-full">#{tag.trim()}</span>
+                <div className="cm-tools">
+                    <div className="cm-filters" role="group" aria-label="Filter by category">
+                        {categories.filter(({ name }) => name === 'All items' || availableCategories.has(name))
+                            .map(option => (
+                                <button key={option.name} type="button" aria-pressed={activeCategory === option.name}
+                                    onClick={() => setCategory(option.name)}>
+                                    <option.icon size={16} aria-hidden="true" />{option.name}
+                                </button>
                             ))}
-                        </div>
-                        <button
-                            onClick={() => handleOrder(item)}
-                            disabled={liveMenu === null || ordering}
-                            className="w-full bg-orange-600 text-white py-3 rounded-lg font-medium flex items-center justify-center gap-2 hover:bg-orange-700 disabled:bg-gray-200 disabled:text-gray-600"
-                        >
-                            <ShoppingCart size={18} /> Place demo order
-                        </button>
                     </div>
-                ))}
-            </div>
+                    <div className="cm-search">
+                        <Search size={17} aria-hidden="true" />
+                        <input aria-label="Search menu" value={search} placeholder="Search menu"
+                            onChange={event => setSearch(event.target.value)} />
+                        {search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')}>
+                            <X size={16} />
+                        </button>}
+                    </div>
+                </div>
+
+                {liveMenu === null && (
+                    <div className="cm-connection">
+                        <span role="status">{failed ? 'Sample menu · Ordering offline' : 'Sample menu · Connecting…'}</span>
+                        {failed && <button type="button" aria-label="Retry live menu"
+                            onClick={() => { setFailed(false); setRetry(value => value + 1); }}>
+                            <RefreshCw size={14} /> Retry
+                        </button>}
+                    </div>
+                )}
+                <div className="cm-notice" role="status" data-error={notice?.error}>{notice?.text}</div>
+                <div className="cm-grid">
+                    {visibleItems.map(item => (
+                        <article key={item.id} className="cm-card">
+                            <DishPhoto name={item.name} />
+                            <div className="cm-card-body">
+                                <h3>{item.name}</h3>
+                                <p>{item.description}</p>
+                                <div className="cm-card-footer">
+                                    <strong>₹{item.price}</strong>
+                                    <button type="button" className="cm-order"
+                                        aria-label={'Place demo order for ' + item.name}
+                                        disabled={liveMenu === null || ordering !== null}
+                                        onClick={() => handleOrder(item)}>
+                                        <Plus size={16} />{ordering === item.id ? 'Placing…' : 'Demo order'}
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    ))}
+                </div>
+                {!visibleItems.length && (
+                    <div className="cm-empty" role="status">
+                        <ListFilter size={24} />
+                        <p>{menuItems.length ? 'No dishes match your filters.' : 'No menu items are available right now.'}</p>
+                        {!!menuItems.length && <button type="button" onClick={() => { setSearch(''); setCategory('All items'); }}>
+                            Clear filters
+                        </button>}
+                    </div>
+                )}
+            </section>
         </div>
     );
 };

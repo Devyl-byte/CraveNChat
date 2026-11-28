@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { connectWebSocket } from '../services/socket';
-import { Clock, ChefHat } from 'lucide-react';
+import { ChefHat, ReceiptText, Radio } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import api from '../services/api';
 
 const AdminOrders = () => {
@@ -43,41 +44,25 @@ const AdminOrders = () => {
     }, []);
 
     return (
-        <div className="max-w-5xl mx-auto p-4">
-            <div className="flex flex-wrap justify-between items-center gap-3 mb-8">
-                <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-                    <ChefHat className="text-orange-600" size={32} /> Demo Kitchen
-                </h1>
-                <div className={status === 'connected' ? 'text-green-800 text-sm' : 'text-gray-600 text-sm'} role="status">
-                    {status === 'connected' ? 'Live updates' : status === 'connecting' ? 'Connecting...' : 'Offline. Reconnecting...'}
-                </div>
-            </div>
-
-            <div className="grid gap-6">
-                {feed === 'loading' && <p>Loading demo orders...</p>}
-                {feed === 'error' && <p role="status" className="text-amber-800">Order history is temporarily unavailable.</p>}
-                {feed === 'ready' && orders.length === 0 && <p>No demo orders yet.</p>}
-                {orders.map((order) => (
-                    <div key={order.id} className="bg-white p-5 rounded-lg border border-gray-200 border-l-4 border-l-orange-600 flex flex-wrap gap-4 justify-between items-center">
-                        <div>
-                            <span className="text-xs font-bold text-gray-400 tracking-widest uppercase">Order #{order.id}</span>
-                            <h2 className="text-2xl font-bold text-gray-800 mt-1">{order.items}</h2>
-                            <p className="text-gray-600">{order.studentId}</p>
-                        </div>
-                        
-                        <div className="flex items-center gap-6">
-                            <div className="text-right">
-                                <p className="text-sm font-bold text-orange-500 flex items-center gap-1 justify-end">
-                                    <Clock size={14} /> {order.status}
-                                </p>
-                                <p className="text-2xl font-black text-gray-900">₹{order.totalAmount}</p>
-                            </div>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
+        <section className="workspace" aria-labelledby="kitchen-title">
+            <header className="room-heading">
+                <div className="room-mark"><ChefHat /></div>
+                <div><h1 id="kitchen-title">Demo Kitchen</h1><p>The latest 50 demo orders from the canteen.</p></div>
+                <span className={'connection ' + status} role="status"><Radio size={15} />{status === 'connected' ? 'Live updates' : status === 'connecting' ? 'Connecting...' : 'Offline. Reconnecting...'}</span>
+            </header>
+            <div className="feed-title"><h2>Order feed</h2>{feed === 'ready' && <span className="item-count">{orders.length}</span>}</div>
+            {feed === 'loading' && <p role="status">Loading demo orders...</p>}
+            {feed === 'error' && <p role="status">Order history is temporarily unavailable.</p>}
+            {feed === 'ready' && orders.length === 0 && <div className="room-empty"><ReceiptText size={36} /><h3>No demo orders yet</h3><Link to="/">Browse the menu</Link></div>}
+            {orders.length > 0 && <ol className="order-feed">
+                {orders.map(order => <li key={order.id}>
+                    <span className="ticket-symbol"><ReceiptText size={21}/></span>
+                    <div className="ticket-detail"><small>Order #{order.id}</small><h3>{order.items}</h3><span>{order.studentId}</span></div>
+                    <span className="ticket-status">{order.status}</span>
+                    <strong className="ticket-price">₹{order.totalAmount}</strong>
+                </li>)}
+            </ol>}
+        </section>
     );
 };
-
 export default AdminOrders;

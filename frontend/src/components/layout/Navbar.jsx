@@ -1,21 +1,20 @@
-import { Link } from 'react-router-dom';
-import { Utensils, MessageSquare } from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
+import { BookOpen, ChefHat, MessagesSquare, Soup, FlaskConical } from 'lucide-react';
 
-const Navbar = () => (
-    <nav className="bg-white border-b border-gray-200 py-4 mb-4">
-        <div className="container mx-auto px-4 flex flex-wrap justify-between items-center gap-3">
-            <Link to="/" className="text-2xl font-black text-orange-500 italic">CRAVE & CHAT</Link>
-            <div className="flex flex-wrap items-center gap-4">
-                <Link to="/" className="flex items-center gap-2 text-gray-600 hover:text-orange-500 transition-colors">
-                    <Utensils size={18} /> Crave
-                </Link>
-                <Link to="/chat" className="flex items-center gap-2 text-gray-600 hover:text-orange-500 transition-colors">
-                    <MessageSquare size={18} /> Chat
-                </Link>
-                <Link to="/kitchen" className="text-gray-600 hover:text-orange-700">Demo Kitchen</Link>
-            </div>
+const routes = [
+    { path: '/', name: 'Menu', Icon: BookOpen },
+    { path: '/chat', name: 'Campus chat', Icon: MessagesSquare },
+    { path: '/kitchen', name: 'Kitchen', Icon: ChefHat }
+];
+
+export default function Navbar() {
+    return <header className="masthead">
+        <div className="mast-inner">
+            <Link to="/" className="wordmark" aria-label="CraveNChat home"><span className="brand-tile"><Soup /></span>Crave<span className="brand-n">N</span>Chat</Link>
+            <nav aria-label="Primary navigation" className="main-nav">
+                {routes.map(route => <NavLink key={route.path} to={route.path} end={route.path === '/'}><route.Icon size={17} />{route.name}</NavLink>)}
+            </nav>
+            <span className="demo-label"><FlaskConical size={15} /> Portfolio demo</span>
         </div>
-    </nav>
-);
-
-export default Navbar;
+    </header>;
+}

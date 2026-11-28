@@ -1,79 +1,84 @@
-import React, { useState } from 'react';
-import { Bot, X, Send, Sparkles } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Send, Sparkles, X } from 'lucide-react';
 import { askAi } from '../../services/api';
 
-const AiAssistant = ({ available }) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const [query, setQuery] = useState("");
-    const [response, setResponse] = useState("");
+function matchMenu(preference, items) {
+    const words = preference.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    const ranked = items.map(item => {
+        const terms = new Set([item.name, item.aiTags].join(' ').toLowerCase().match(/[\p{L}\p{N}]+/gu));
+        return { item, score: words.filter(word => terms.has(word)).length };
+    }).sort((a, b) => b.score - a.score);
+    const best = ranked[0];
+    return best?.score ? `Try ${best.item.name} (₹${best.item.price}).` : 'No match on this menu. Try another dish or flavour.';
+}
+
+export default function AiAssistant({ available, items }) {
+    const dialog = useRef(null);
+    const [query, setQuery] = useState('');
+    const [response, setResponse] = useState('');
     const [loading, setLoading] = useState(false);
+    const suggestions = items.flatMap(item => {
+        const tags = (item.aiTags ?? '').split(',').map(tag => tag.trim()).filter(Boolean);
+        return tags.find(tag => ['spicy', 'cheesy', 'cold'].includes(tag)) ?? tags[0] ?? [];
+    });
 
-    const handleAsk = async (e) => {
-        e.preventDefault();
-        if (!available || loading || query.trim().length < 2) return;
-
+    async function recommend(preference) {
+        const value = preference.trim();
+        if (value.length < 2 || loading || !items.length) return;
+        setQuery(value);
+        if (!available) {
+            setResponse(matchMenu(value, items));
+            return;
+        }
         setLoading(true);
+        setResponse('');
         try {
-            const res = await askAi(query.trim());
-            setResponse(res.data);
+            const { data } = await askAi(value);
+            setResponse(typeof data === 'string' && data.trim() ? data : matchMenu(value, items));
         } catch {
-            setResponse("Recommendations are temporarily unavailable.");
+            setResponse(matchMenu(value, items));
         } finally {
             setLoading(false);
         }
-    };
+    }
 
     return (
-        <div className="fixed bottom-6 right-6 z-50">
-            {/* Toggle Button */}
-            <button 
-                onClick={() => setIsOpen(!isOpen)}
-                aria-expanded={isOpen}
-                aria-label={isOpen ? 'Close menu recommender' : 'Open menu recommender'}
-                className="bg-orange-500 text-white p-4 rounded-full shadow-2xl hover:bg-orange-600 transition-transform hover:scale-110 flex items-center gap-2"
-            >
-                {isOpen ? <X size={24} /> : <><Bot size={24} /> <span className="font-bold text-sm">Ask Crave-Bot</span></>}
+        <>
+            <button type="button" className="cm-assistant-trigger" aria-haspopup="dialog"
+                onClick={() => dialog.current.showModal()}>
+                <Sparkles size={17} /> Ask Crave-Bot
             </button>
-
-            {/* Chat Window */}
-            {isOpen && (
-                <div className="absolute bottom-20 right-0 w-80 max-w-[calc(100vw-3rem)] bg-white rounded-lg shadow-xl border border-gray-100 overflow-hidden flex flex-col">
-                    <div className="bg-orange-500 p-4 text-white flex items-center gap-2">
-                        <Sparkles size={18} />
-                        <span className="font-bold">Menu Recommender</span>
-                    </div>
-
-                    <div className="p-4 h-48 overflow-y-auto text-sm text-gray-700 bg-gray-50" role="status">
-                        {!available ? <p>Waiting for the live menu.</p> : response ? (
-                            <div className="bg-white p-3 rounded-2xl border border-gray-100 italic">
-                                "{response}"
-                            </div>
-                        ) : (
-                            <p className="text-gray-600">Try spicy, cheesy, or cold.</p>
-                        )}
-                        {loading && <div className="mt-2 animate-pulse text-orange-500">Thinking...</div>}
-                    </div>
-
-                    <form onSubmit={handleAsk} className="p-3 border-t border-gray-100 flex gap-2">
-                        <input 
-                            type="text" 
-                            value={query}
-                            maxLength={80}
-                            aria-label="Food preference"
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Type here..."
-                            className="min-w-0 flex-1 text-sm p-2 bg-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
-                        <button type="submit" aria-label="Get recommendation" title="Get recommendation"
-                            disabled={!available || loading || query.trim().length < 2}
-                            className="text-orange-700 disabled:text-gray-400">
-                            <Send size={20} />
-                        </button>
-                    </form>
+            <dialog ref={dialog} className="cm-dialog" aria-labelledby="cm-bot-title">
+                <div className="cm-dialog-head">
+                    <Sparkles size={22} />
+                    <h3 id="cm-bot-title">Crave-Bot</h3>
+                    <button type="button" aria-label="Close recommender" onClick={() => dialog.current.close()}>
+                        <X size={20} />
+                    </button>
                 </div>
-            )}
-        </div>
+                <div className="cm-dialog-body">
+                    <form onSubmit={event => { event.preventDefault(); recommend(query); }}>
+                        <label htmlFor="cm-preference">What are you craving?</label>
+                        <div className="cm-prompt">
+                            <input id="cm-preference" value={query} maxLength={80} placeholder="A dish or flavour"
+                                onChange={event => setQuery(event.target.value)} />
+                            <button type="submit" aria-label="Get recommendation"
+                                disabled={loading || query.trim().length < 2 || !items.length}>
+                                <Send size={18} />
+                            </button>
+                        </div>
+                    </form>
+                    <div className="cm-suggestions">
+                        {[...new Set(suggestions)].slice(0, 3).map(tag => (
+                            <button key={tag} type="button" disabled={loading} onClick={() => recommend(tag)}>{tag}</button>
+                        ))}
+                    </div>
+                    <p className="cm-reply" role="status">
+                        {!items.length ? 'There are no dishes to recommend right now.' : loading ? 'Finding a dish…' : response}
+                    </p>
+                    {!available && <p className="cm-source">Recommendations use the sample menu.</p>}
+                </div>
+            </dialog>
+        </>
     );
-};
-
-export default AiAssistant;
+}
