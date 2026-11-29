@@ -1,28 +1,27 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
-import Navbar from './components/layout/Navbar';
-import Menu from './pages/Menu';
-import Chat from './pages/Chat';
-import AdminOrders from './pages/AdminOrders';
+import TourHome from './tour/TourHome';
+import TourWorkspace from './tour/TourWorkspace';
+import './tour/tour.css';
+
+const LiveApp = lazy(() => import('./LiveApp'));
 
 function App() {
-  return (
-    <Router>
-      <div className="app-shell">
-        <a href="#content" className="skip-link">Skip to content</a>
-        <Navbar />
-        <main className="app-main" id="content" tabIndex={-1}>
-          <Routes>
-            <Route path="/" element={<Menu />} />
-            <Route path="/chat" element={<Chat />}/>
-            <Route path="/kitchen" element={<AdminOrders />} />
-            <Route path="/admin" element={<Navigate to="/kitchen" replace />} />
-            <Route path="*" element={<p>Page not found. <Link to="/" className="underline">Back to menu</Link></p>} />
-          </Routes>
-        </main>
-        <footer className="site-foot"><strong>CraveNChat</strong><span>Campus canteen</span></footer>
-      </div>
-    </Router>
-  );
+    return <Router>
+        {import.meta.env.VITE_SITE_MODE === 'live'
+            ? <Suspense fallback={<p role="status">Loading the canteen…</p>}><LiveApp /></Suspense>
+            : <Routes>
+                <Route path="/" element={<TourHome />} />
+                <Route path="/tour" element={<Navigate to="/tour/customer" replace />} />
+                <Route path="/tour/:role" element={<TourWorkspace />} />
+                <Route path="/menu" element={<Navigate to="/tour/customer" replace />} />
+                <Route path="/chat" element={<Navigate to="/tour/customer?panel=chat" replace />} />
+                <Route path="/kitchen" element={<Navigate to="/tour/kitchen" replace />} />
+                <Route path="/restaurant" element={<Navigate to="/tour/restaurant" replace />} />
+                <Route path="/admin" element={<Navigate to="/tour/admin" replace />} />
+                <Route path="*" element={<main className="cn-width"><h1>Page not found</h1><Link to="/">Back to CraveNChat</Link></main>} />
+            </Routes>}
+    </Router>;
 }
 
 export default App;

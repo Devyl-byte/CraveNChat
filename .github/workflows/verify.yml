@@ -21,7 +21,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+      - run: npm run build
         env:
+          VITE_SITE_MODE: live
           VITE_API_BASE_URL: https://api.example.test/api
 
   backend:

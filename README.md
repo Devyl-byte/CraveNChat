@@ -2,6 +2,14 @@
 
 CraveNChat lets campus customers browse the canteen menu, place pickup orders in rupees, and chat with other visitors. Kitchen staff sign in to view pending tickets and mark orders collected. The application uses React and Vite, Spring Boot with Java 21, and PostgreSQL. Payments are handled outside the application.
 
+## Public coming-soon site
+
+The public site opens with a business launch notice and an interactive demo tour. It runs without a backend. Customer, Kitchen, Restaurant and Admin all share the same practice orders, menu and campus chat in the current browser tab. The restaurant controls and admin moderation in the tour are simulated in the browser.
+
+Start in Customer and place a pickup order. Switch to Kitchen to prepare it and mark it ready or collected, then return to Customer to see its status. Restaurant can change what customers see and whether they can order. Admin can review activity and moderate the tour chat. Use **Reset tour** to restore the starting data.
+
+Deploy the coming-soon site on Vercel with the Vite preset and the `frontend` root directory. Leave `VITE_SITE_MODE` unset and use `npm run build` with output in `dist`. The tour does not need an API URL or database.
+
 ## Run locally
 
 Install Java 21, Node.js 24 with npm, and PostgreSQL. Create an empty PostgreSQL database named `craveChatDB`. Run these commands in PowerShell from the repository root.
@@ -26,13 +34,13 @@ npm ci
 npm run dev
 ```
 
-Open [the local menu](http://localhost:5173). The development client uses the API at `http://localhost:8080/api`. To exercise pickup locally, supply the staff key and ordering switch described below before starting the backend.
+Open [the local site](http://localhost:5173) for the tour. You can run the frontend by itself. To open the backend-connected canteen, set `VITE_SITE_MODE=live` before starting Vite. The development client uses the API at `http://localhost:8080/api` by default. To exercise pickup locally, supply the staff key and ordering switch described below before starting the backend.
 
-## Deploy a public instance
+## Deploy the backend-connected canteen
 
 1. **Prepare PostgreSQL.** Create a dedicated production database with backups. Supply its JDBC URL and credentials to the backend. The current application creates or updates its tables on startup. Use one backend instance because chat subscriptions and rate limits are held in memory.
 2. **Deploy the API.** Use a Docker web service with the repository root directory setting set to `backend`. The Dockerfile builds the application. Configure the variables below. Set the health check to `/api/menu/available` and confirm it returns JSON over HTTPS. [Render Docker services](https://render.com/docs/docker)
-3. **Deploy the frontend.** In Vercel, import this repository, choose the `frontend` root directory, Vite preset, Node.js 24, `npm ci` install, `npm run build` build and `dist` output. Set `VITE_API_BASE_URL` to your actual HTTPS API origin followed by `/api`. Set `FRONTEND_URL` on the backend to the exact public website origin without a trailing slash. Redeploy the corresponding service after changing either URL. [Vercel Vite guide](https://vercel.com/docs/frameworks/frontend/vite)
+3. **Deploy the frontend.** In Vercel, import this repository, choose the `frontend` root directory, Vite preset, Node.js 24, `npm ci` install, `npm run build` build and `dist` output. Set `VITE_SITE_MODE=live` and set `VITE_API_BASE_URL` to your actual HTTPS API origin followed by `/api`. Set `FRONTEND_URL` on the backend to the exact public website origin without a trailing slash. Redeploy the corresponding service after changing either URL. [Vercel Vite guide](https://vercel.com/docs/frameworks/frontend/vite)
 4. **Load the actual menu.** The production profile starts with an empty menu on a new database. In a trusted `psql` session connected to that database, run the commands below for each dish. Enter the canteen's agreed name, price in INR and description. Available items appear on the public menu. Set `is_available` to false when a dish sells out.
 5. **Open pickup.** Give the staff key privately to the person working the counter. Have them open `/kitchen`, sign in and confirm the queue loads. Set `ORDERING_ENABLED=true` on the backend and restart it. Refresh the menu, place one agreed pickup order, check its number and amount against the kitchen ticket, then mark it collected. Set the switch back to false to close intake. Staff can finish existing tickets while intake is closed.
 
@@ -64,7 +72,7 @@ WHERE length(trim(:'dish')) > 0 AND :'price'::numeric > 0;
 
 ## Verification
 
-Run `.\mvnw.cmd verify` in `backend`. The integration tests use an isolated H2 database. In `frontend`, run `npm run lint` and then `npm run build` with your production `VITE_API_BASE_URL` set. Before opening pickup, confirm that a signed-out visitor cannot view tickets and that two browsers can exchange a message at `/chat`. Campus chat is public and messages are not persisted.
+Run `.\mvnw.cmd verify` in `backend`. The integration tests use an isolated H2 database. In `frontend`, run `npm run lint` and then `npm run build` for the coming-soon build. To verify a live-site build, set `VITE_SITE_MODE=live` and your production `VITE_API_BASE_URL`. Before opening pickup, confirm that a signed-out visitor cannot view tickets and that two browsers can exchange a message at `/chat`. Campus chat is public and messages are not persisted.
 
 ## API
 
