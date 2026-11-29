@@ -12,10 +12,10 @@ function App() {
             ? <Suspense fallback={<p role="status">Loading the canteen…</p>}><LiveApp /></Suspense>
             : <Routes>
                 <Route path="/" element={<TourHome />} />
-                <Route path="/tour" element={<Navigate to="/tour/customer" replace />} />
+                <Route path="/tour" element={<Navigate to="/tour/guide" replace />} />
                 <Route path="/tour/:role" element={<TourWorkspace />} />
                 <Route path="/menu" element={<Navigate to="/tour/customer" replace />} />
-                <Route path="/chat" element={<Navigate to="/tour/customer?panel=chat" replace />} />
+                <Route path="/chat" element={<Navigate to="/tour/customer?section=chat" replace />} />
                 <Route path="/kitchen" element={<Navigate to="/tour/kitchen" replace />} />
                 <Route path="/restaurant" element={<Navigate to="/tour/restaurant" replace />} />
                 <Route path="/admin" element={<Navigate to="/tour/admin" replace />} />

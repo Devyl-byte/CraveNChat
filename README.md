@@ -6,7 +6,18 @@ CraveNChat lets campus customers browse the canteen menu, place pickup orders in
 
 The public site opens with a business launch notice and an interactive demo tour. It runs without a backend. Customer, Kitchen, Restaurant and Admin all share the same practice orders, menu and campus chat in the current browser tab. The restaurant controls and admin moderation in the tour are simulated in the browser.
 
-Start in Customer and place a pickup order. Switch to Kitchen to prepare it and mark it ready or collected, then return to Customer to see its status. Restaurant can change what customers see and whether they can order. Admin can review activity and moderate the tour chat. Use **Reset tour** to restore the starting data.
+Open **Tour guide** to see the end-to-end workflow and the controls available to each role.
+
+| Role | Controls in the public tour |
+| --- | --- |
+| Customer | Browse stock and dietary details, choose a pickup window, add a note, cancel before acceptance, show the pickup code, or report a chat message. |
+| Kitchen | Accept or decline pending orders, start prep, update the ETA, mark food ready, verify pickup codes, close unclaimed orders, and review ticket history. |
+| Restaurant | Publish dishes and manage prices, allergens and stock, configure intake capacity and pickup windows, pause ordering, and review collected sales. |
+| Admin | Apply a service-wide hold, review or resolve chat reports, restore hidden messages, pause posting, and filter the audit log. |
+
+Follow a ticket from Customer to Kitchen and back to Customer for the pickup code. Return to Kitchen to verify the code and collect it. Cancelling or declining a ticket before prep releases its stock. After prep starts, staff can close an unclaimed ticket and the stock stays used. A restaurant pause, capacity limit or admin hold stops new orders while existing tickets can be fulfilled. Use **Reset tour** to restore the starting data.
+
+For a live rollout of this workflow, the hosted API needs per-role sign-in and permissions, persistent inventory and order history, and order updates across devices. The tour models payment at pickup.
 
 Deploy the coming-soon site on Vercel with the Vite preset and the `frontend` root directory. Leave `VITE_SITE_MODE` unset and use `npm run build` with output in `dist`. The tour does not need an API URL or database.
 
@@ -72,7 +83,7 @@ WHERE length(trim(:'dish')) > 0 AND :'price'::numeric > 0;
 
 ## Verification
 
-Run `.\mvnw.cmd verify` in `backend`. The integration tests use an isolated H2 database. In `frontend`, run `npm run lint` and then `npm run build` for the coming-soon build. To verify a live-site build, set `VITE_SITE_MODE=live` and your production `VITE_API_BASE_URL`. Before opening pickup, confirm that a signed-out visitor cannot view tickets and that two browsers can exchange a message at `/chat`. Campus chat is public and messages are not persisted.
+Run `.\mvnw.cmd verify` in `backend`. The integration tests use an isolated H2 database. In `frontend`, run `npm run lint`, `npm test` and `npm run build` for the coming-soon build. To verify a live-site build, set `VITE_SITE_MODE=live` and your production `VITE_API_BASE_URL`. Before opening pickup, confirm that a signed-out visitor cannot view tickets and that two browsers can exchange a message at `/chat`. Campus chat is public and messages are not persisted.
 
 ## API
 

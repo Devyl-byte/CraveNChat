@@ -1,59 +1,125 @@
 import { ChefHat, LayoutDashboard, ShoppingBag, Store } from 'lucide-react';
 
 export const roles = [
-    { id: 'customer', name: 'Customer', icon: ShoppingBag, description: 'Browse dishes, order lunch and track pickup.' },
-    { id: 'kitchen', name: 'Kitchen', icon: ChefHat, description: 'Work the queue from incoming to collected.' },
-    { id: 'restaurant', name: 'Restaurant', icon: Store, description: 'Manage dishes, prices and pickup availability.' },
-    { id: 'admin', name: 'Admin', icon: LayoutDashboard, description: 'Review activity and moderate the campus chat.' },
+    {
+        id: 'customer', name: 'Customer', icon: ShoppingBag,
+        description: 'Build a pickup order, follow its progress and join campus chat.',
+        sections: [['menu', 'Menu'], ['orders', 'My orders'], ['chat', 'Campus chat']],
+        controls: ['Browse by category, stock and dietary label', 'Choose a pickup window and add a note', 'Cancel before acceptance and show a code at pickup'],
+    },
+    {
+        id: 'kitchen', name: 'Kitchen', icon: ChefHat,
+        description: 'Review incoming tickets and hand off pickup orders.',
+        sections: [['queue', 'Order queue'], ['history', 'Ticket history']],
+        controls: ['Accept, decline or close tickets with a reason', 'Start prep, update the ETA and mark food ready', 'Verify pickup codes or close unclaimed tickets'],
+    },
+    {
+        id: 'restaurant', name: 'Restaurant', icon: Store,
+        description: 'Manage the canteen menu, stock and pickup service.',
+        sections: [['menu', 'Menu'], ['service', 'Service settings'], ['sales', 'Sales']],
+        controls: ['Publish dishes and set prices, stock and dietary details', 'Set lead time, pickup windows and queue capacity', 'Pause new orders and review collected sales'],
+    },
+    {
+        id: 'admin', name: 'Admin', icon: LayoutDashboard,
+        description: 'Oversee the canteen, review reports and audit changes.',
+        sections: [['overview', 'Overview'], ['moderation', 'Moderation'], ['audit', 'Audit log']],
+        controls: ['Place a service-wide hold on new orders', 'Resolve chat reports, restore messages and pause posting', 'Filter the audit trail by role and action'],
+    },
 ];
 
-export const stages = [
-    { id: 'placed', label: 'Incoming', customerLabel: 'Order placed', action: 'Start preparing' },
-    { id: 'preparing', label: 'Preparing', customerLabel: 'Preparing', action: 'Mark ready' },
-    { id: 'ready', label: 'Ready for pickup', customerLabel: 'Ready for pickup', action: 'Mark collected' },
-    { id: 'collected', label: 'Collected', customerLabel: 'Collected' },
-];
+export const statuses = {
+    placed: 'Awaiting acceptance',
+    accepted: 'Accepted',
+    preparing: 'Preparing',
+    ready: 'Ready for pickup',
+    collected: 'Collected',
+    cancelled: 'Cancelled',
+    declined: 'Declined',
+};
 
+export const closedStatuses = ['collected', 'cancelled', 'declined'];
+export const isActive = order => !closedStatuses.includes(order.status);
 export const categories = ['Snacks', 'Mains', 'Drinks'];
-export const money = new Intl.NumberFormat('en-IN', {
+const currency = new Intl.NumberFormat('en-IN', {
     style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0,
 });
-export const amount = value => money.format(value);
-export const totalFor = items => Math.round(items.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100;
+const clock = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' });
+export const amount = value => currency.format(value);
+export const timeLabel = value => clock.format(new Date(value));
+export const totalFor = items => items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0) / 100;
 export const ticketNumber = id => '#' + String(id).padStart(3, '0');
+export const pickupCode = id => String(1000 + (id * 127) % 9000);
 
 const storageKey = 'cravenchat-tour-v1';
+const defaultService = { accepting: true, prepMinutes: 15, intervalMinutes: 15, windows: 2, capacity: 10 };
+
+function seedTicket(id, status, items, now) {
+    return {
+        id, status, items, source: 'sample', note: '', pickupAt: now + 15 * 60000,
+        code: pickupCode(id), history: [{ text: statuses[status], at: now }],
+    };
+}
 
 export function initialTour() {
     const menu = [
-        { id: 'samosa', name: 'Crispy Samosas', price: 30, category: 'Snacks', description: 'Two golden potato samosas with green chutney.', image: '/images/samosa.webp', available: true },
-        { id: 'noodles', name: 'Cheese Maggi', price: 65, category: 'Mains', description: 'Masala noodles tossed with melted cheese.', image: '/images/noodles.webp', available: true },
-        { id: 'coffee', name: 'Cold Coffee', price: 55, category: 'Drinks', description: 'Chilled coffee blended with milk and cocoa.', image: '/images/coffee.webp', available: true },
+        { id: 'samosa', name: 'Crispy Samosas', price: 30, category: 'Snacks', description: 'Two golden potato samosas with green chutney.', image: '/images/samosa.webp', available: true, stock: 12, vegetarian: true, allergens: 'Wheat' },
+        { id: 'noodles', name: 'Cheese Maggi', price: 65, category: 'Mains', description: 'Masala noodles tossed with melted cheese.', image: '/images/noodles.webp', available: true, stock: 8, vegetarian: true, allergens: 'Wheat, milk' },
+        { id: 'coffee', name: 'Cold Coffee', price: 55, category: 'Drinks', description: 'Chilled coffee blended with milk and cocoa.', image: '/images/coffee.webp', available: true, stock: 10, vegetarian: true, allergens: 'Milk' },
     ];
+    const now = Date.now();
     return {
+        version: 2,
         menu,
         cart: {},
         orders: [
-            { id: 102, source: 'sample', status: 'preparing', items: [{ ...menu[1], quantity: 1 }] },
-            { id: 101, source: 'sample', status: 'ready', items: [{ ...menu[2], quantity: 2 }] },
+            seedTicket(102, 'preparing', [{ ...menu[1], quantity: 1 }], now - 3 * 60000),
+            seedTicket(101, 'ready', [{ ...menu[2], quantity: 2 }], now - 6 * 60000),
         ],
         nextId: 103,
-        accepting: true,
+        service: { ...defaultService },
+        holdReason: '',
         chatOpen: true,
         messages: [
             { id: 'sample-1', author: 'Campus regular', text: 'Cold coffee between lectures is always a good idea.' },
             { id: 'sample-2', author: 'Lunch club', text: 'Anyone grabbing samosas after class?' },
         ],
-        activity: [{ text: 'Tour workspace started.', time: new Date().toISOString() }],
+        reports: [],
+        activity: [{ actor: 'System', text: 'Tour workspace started.', at: now }],
+    };
+}
+
+function upgradeTour(saved) {
+    const fresh = initialTour();
+    const now = Date.now();
+    const reserved = new Map();
+    for (const order of saved.orders) {
+        if (order.source !== 'customer' || !isActive(order)) continue;
+        for (const item of order.items) reserved.set(item.id, (reserved.get(item.id) ?? 0) + item.quantity);
+    }
+    return {
+        ...fresh,
+        ...saved,
+        version: 2,
+        service: { ...defaultService, accepting: saved.accepting !== false },
+        menu: saved.menu.map(dish => {
+            const known = fresh.menu.find(item => item.id === dish.id);
+            const stock = Math.max(0, (known?.stock ?? 10) - (reserved.get(dish.id) ?? 0));
+            return { stock, vegetarian: known?.vegetarian ?? false, allergens: known?.allergens ?? '', ...dish };
+        }),
+        orders: saved.orders.map(order => ({ ...seedTicket(order.id, order.status, order.items, now), ...order })),
+        activity: saved.activity.map(event => ({ actor: 'System', text: event.text, at: Date.parse(event.time) || now })),
     };
 }
 
 export function readTour() {
     try {
         const saved = JSON.parse(sessionStorage.getItem(storageKey));
-        return saved && Array.isArray(saved.menu) && Array.isArray(saved.orders) &&
-            Array.isArray(saved.messages) && Array.isArray(saved.activity) && saved.cart && Number.isSafeInteger(saved.nextId)
-            ? saved : initialTour();
+        const valid = saved && Array.isArray(saved.menu) && Array.isArray(saved.orders) &&
+            Array.isArray(saved.messages) && Array.isArray(saved.activity) && saved.cart && Number.isSafeInteger(saved.nextId);
+        if (!valid) return initialTour();
+        if (saved.version === 2 && saved.service && Array.isArray(saved.reports)) return saved;
+        if (saved.version === undefined) return upgradeTour(saved);
+        return initialTour();
     } catch {
         return initialTour();
     }
@@ -63,10 +129,10 @@ export function saveTour(state) {
     try {
         sessionStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
-        // The tour remains usable in memory when browser storage is unavailable.
+        // The workspace remains usable in memory when browser storage is unavailable.
     }
 }
 
-export function logActivity(state, text) {
-    return { ...state, activity: [{ text, time: new Date().toISOString() }, ...state.activity].slice(0, 25) };
+export function logActivity(state, actor, text, at = Date.now()) {
+    return { ...state, activity: [{ actor, text, at }, ...state.activity].slice(0, 100) };
 }

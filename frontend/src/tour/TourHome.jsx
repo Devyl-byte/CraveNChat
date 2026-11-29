@@ -15,8 +15,8 @@ export default function TourHome() {
         <header className="cn-home-header cn-width">
             <TourBrand />
             <nav aria-label="Main navigation" className="cn-home-nav">
-                <a href="#explore">Explore roles</a>
-                <Link className="cn-button cn-button-dark" to="/tour/customer">Open demo <ArrowUpRight size={17} aria-hidden="true" /></Link>
+                <Link to="/tour/guide">How it works</Link>
+                <Link className="cn-button cn-button-dark" to="/tour/guide">Open demo <ArrowUpRight size={17} aria-hidden="true" /></Link>
             </nav>
         </header>
         <main className="cn-width" id="content" tabIndex={-1}>
@@ -26,7 +26,7 @@ export default function TourHome() {
                     <h1 id="hero-title">Campus food.<br /><em>In good order.</em></h1>
                     <p>See what happens from the first tap to the pickup counter. Try every side of the canteen in an interactive demo.</p>
                     <div className="cn-hero-actions">
-                        <Link className="cn-button cn-button-primary" to="/tour/customer">Start the demo tour <ArrowRight size={19} aria-hidden="true" /></Link>
+                        <Link className="cn-button cn-button-primary" to="/tour/guide">Start the demo tour <ArrowRight size={19} aria-hidden="true" /></Link>
                         <a className="cn-text-action" href="#explore">Choose a role <ArrowDown size={17} aria-hidden="true" /></a>
                     </div>
                 </div>
