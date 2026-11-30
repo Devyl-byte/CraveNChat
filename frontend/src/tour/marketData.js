@@ -4,8 +4,10 @@ const storageKey = 'cravenchat-market-v1';
 export const campus = { id: 'north-campus', name: 'North Campus' };
 export const minute = 60000;
 
+const previewCustomerName = 'RNA';
+
 const accounts = [
-    { id: 'asha', name: 'Asha', role: 'customer' },
+    { id: 'asha', name: previewCustomerName, role: 'customer' },
     { id: 'kabir', name: 'Kabir', role: 'customer' },
     { id: 'meera', name: 'Meera', role: 'customer' },
     { id: 'dev', name: 'Dev', role: 'kitchen', outletId: 'canteen' },
@@ -96,7 +98,7 @@ export function initialMarket(base = initialTour()) {
         carts: { asha: { canteen: base.cart } },
         holdReason: base.holdReason,
         chatOpen: base.chatOpen,
-        messages: base.messages.map(message => ({ ...message, campusId: campus.id, authorId: message.author === 'You' ? 'asha' : message.authorId, author: message.author === 'You' ? 'Asha' : message.author })),
+        messages: base.messages.map(message => ({ ...message, campusId: campus.id, authorId: message.author === 'You' ? 'asha' : message.authorId, author: message.author === 'You' ? previewCustomerName : message.author })),
         reports: base.reports.map(report => ({ ...report, source: 'campus', campusId: campus.id })),
         activity: base.activity,
         cases: [],
@@ -109,8 +111,16 @@ export function initialMarket(base = initialTour()) {
 export function readMarket() {
     try {
         const saved = JSON.parse(sessionStorage.getItem(storageKey));
-        return saved?.version === 1 && Array.isArray(saved.outlets) && Array.isArray(saved.connections)
-            ? saved : initialMarket(readTour());
+        if (saved?.version !== 1 || !Array.isArray(saved.outlets) || !Array.isArray(saved.connections)) {
+            return initialMarket(readTour());
+        }
+        return {
+            ...saved,
+            accounts: saved.accounts.map(account => account.id === 'asha' ? { ...account, name: previewCustomerName } : account),
+            messages: saved.messages.map(message => message.authorId === 'asha' ? { ...message, author: previewCustomerName } : message),
+            activity: saved.activity.map(event => event.actor === 'Customer' && event.by === 'Asha'
+                ? { ...event, by: previewCustomerName } : event),
+        };
     } catch {
         return initialMarket();
     }

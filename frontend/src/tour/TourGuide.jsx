@@ -4,8 +4,8 @@ import { roles } from './tourData';
 
 const scenarios = [
     {
-        title: 'Two customers, two restaurants', label: 'Try as Asha', path: '/tour/customer?account=asha&section=menu&outlet=noodle',
-        text: 'Place a prepaid order at Noodle Corner as Asha and another at Campus Café as Kabir. Select Meet for lunch at both checkouts and use the same pickup window. Open Lunch buddies and accept from both profiles.',
+        title: 'Two customers, two restaurants', label: 'Try as RNA', path: '/tour/customer?account=asha&section=menu&outlet=noodle',
+        text: 'Place a prepaid order at Noodle Corner as RNA and another at Campus Café as Kabir. Select Meet for lunch at both checkouts and use the same pickup window. Open Lunch buddies and accept from both profiles.',
     },
     {
         title: 'Follow an order to pickup', label: 'Open the canteen menu', path: '/tour/customer?section=menu&outlet=canteen',

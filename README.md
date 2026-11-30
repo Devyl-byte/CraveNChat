@@ -13,7 +13,7 @@ The public site opens on a North Campus storefront. Browse restaurants, open a m
 | Restaurant | Request and manage listings, assign teams, change menus and pickup settings, reply in the order inbox and reconcile each outlet’s shift. |
 | Admin | Switch between operations, support and platform accounts. Approve or hold outlets, claim cases and reports, manage admin access and inspect the audit log. |
 
-For lunch-buddy matching, place a prepaid order at Noodle Corner as Asha and at Campus Café as Kabir. Choose **Meet for lunch** and the same pickup window at both checkouts. Open **Lunch buddies** and accept the invite from both profiles to open the private chat.
+For lunch-buddy matching, place a prepaid order at Noodle Corner as RNA and at Campus Café as Kabir. Choose **Meet for lunch** and the same pickup window at both checkouts. Open **Lunch buddies** and accept the invite from both profiles to open the private chat.
 
 The public tour models the business workflows with sample transactions and local role switching. A live rollout needs server-side sign-in and permissions, shared storage and updates across users, a payment provider and real restaurant records. Use **Reset tour** to restore the sample marketplace.
 
