@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-ro
 import TourHome from './tour/TourHome';
 import TourWorkspace from './tour/TourWorkspace';
 import './tour/tour.css';
+import './tour/market.css';
 
 const LiveApp = lazy(() => import('./LiveApp'));
 
@@ -14,7 +15,7 @@ function App() {
                 <Route path="/" element={<TourHome />} />
                 <Route path="/tour" element={<Navigate to="/tour/guide" replace />} />
                 <Route path="/tour/:role" element={<TourWorkspace />} />
-                <Route path="/menu" element={<Navigate to="/tour/customer" replace />} />
+                <Route path="/menu" element={<Navigate to="/tour/customer?section=menu" replace />} />
                 <Route path="/chat" element={<Navigate to="/tour/customer?section=chat" replace />} />
                 <Route path="/kitchen" element={<Navigate to="/tour/kitchen" replace />} />
                 <Route path="/restaurant" element={<Navigate to="/tour/restaurant" replace />} />

@@ -64,6 +64,7 @@ export function placeTourOrder(state, { window, note = '' }, at = Date.now()) {
 const transitions = {
     accept: { from: ['placed'], to: 'accepted', actor: 'Kitchen' },
     decline: { from: ['placed'], to: 'declined', actor: 'Kitchen', release: true },
+    expire: { from: ['placed'], to: 'declined', actor: 'System', release: true },
     cancel: { from: ['placed'], to: 'cancelled', actor: 'Customer', release: true },
     staffCancel: { from: ['accepted', 'preparing', 'ready'], to: 'cancelled', actor: 'Kitchen' },
     prepare: { from: ['accepted'], to: 'preparing', actor: 'Kitchen' },
@@ -84,6 +85,10 @@ export function moveTourOrder(state, id, action, details = {}, at = Date.now()) 
         if (!declineReasons.includes(details.reason)) return rejected('Choose a reason to decline this order.');
         changes.reason = details.reason;
         event += ' · ' + details.reason;
+    }
+    if (action === 'expire') {
+        changes.reason = 'Kitchen response timed out.';
+        event += ' · Kitchen response timed out';
     }
     if (action === 'staffCancel') {
         const reasons = order.status === 'ready' ? pickupCancelReasons : staffCancelReasons;

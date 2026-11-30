@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, ChevronRight, FlaskConical, RotateCcw } from 'lucide-react';
 import { Link, Navigate, NavLink, useParams, useSearchParams } from 'react-router-dom';
 import Admin from './Admin';
@@ -7,45 +7,138 @@ import Kitchen from './Kitchen';
 import Restaurant from './Restaurant';
 import TourGuide from './TourGuide';
 import { TourBrand } from './TourHome';
-import { initialTour, readTour, roles, saveTour } from './tourData';
+import { roles } from './tourData';
+import { accountKinds, canAccessOutlet, campus, initialMarket, marketLog, outletState, readMarket, saveMarket, setOutlet } from './marketData';
+import { expireOrders } from './marketOrders';
+import { refreshConnections } from './marketConnections';
 
 const views = { customer: Customer, kitchen: Kitchen, restaurant: Restaurant, admin: Admin, guide: TourGuide };
-const guide = { id: 'guide', name: 'Tour guide', icon: BookOpen, description: 'See how the canteen works and what each role can change.' };
+const guide = { id: 'guide', name: 'Tour guide', icon: BookOpen, description: 'Follow an order, switch roles and see how the nearby restaurants operate.' };
 const homeTitle = 'CraveNChat | Campus Canteen';
+
+function sectionsFor(role, actor) {
+    if (role.id !== 'admin') return role.sections;
+    return role.sections.filter(([id]) => {
+        if (id === 'access') return actor.kind === 'platform';
+        if (['support', 'moderation'].includes(id)) return actor.kind !== 'operations';
+        return actor.kind !== 'support';
+    });
+}
+
+function actorLabel(person, outlets) {
+    const detail = person.outletId && outlets.find(outlet => outlet.id === person.outletId)?.name;
+    return [person.name, accountKinds[person.kind], detail].filter(Boolean).join(' · ');
+}
+
+function refresh(state) {
+    const now = Date.now();
+    return refreshConnections(expireOrders(state, now), now);
+}
 
 export default function TourWorkspace() {
     const { role } = useParams();
-    const [params] = useSearchParams();
-    const [state, update] = useState(readTour);
+    const [params, setParams] = useSearchParams();
+    const [market, setMarket] = useState(() => refresh(readMarket()));
+    const latest = useRef(market);
+    const [selectedAccounts, setSelectedAccounts] = useState({});
+    const [selectedOutlets, setSelectedOutlets] = useState({});
     const [announcement, setAnnouncement] = useState(null);
     const [resetCount, setResetCount] = useState(0);
     const heading = useRef(null);
     const resetDialog = useRef(null);
-    const active = role === 'guide' ? guide : roles.find(item => item.id === role);
-    const requested = params.get('section') ?? (params.get('panel') === 'chat' ? 'chat' : null);
-    const section = active?.sections?.find(([id]) => id === requested)?.[0] ?? active?.sections?.[0]?.[0];
 
-    useEffect(() => saveTour(state), [state]);
+    const active = role === 'guide' ? guide : roles.find(item => item.id === role);
+    const accounts = market.accounts.filter(item => item.role === role && item.enabled);
+    const requestedActor = params.get('account') ?? selectedAccounts[role];
+    const actor = accounts.find(item => item.id === requestedActor) ?? accounts[0];
+    const outlets = actor && ['customer', 'kitchen', 'restaurant'].includes(role)
+        ? market.outlets.filter(item => canAccessOutlet(actor, item)) : [];
+    const outlet = outlets.find(item => item.id === (params.get('outlet') ?? selectedOutlets[actor?.id])) ?? outlets[0];
+    const sections = active && actor ? sectionsFor(active, actor) : null;
+    const requested = params.get('section') ?? (params.get('panel') === 'chat' ? 'chat' : null);
+    const section = sections?.find(([id]) => id === requested)?.[0] ?? sections?.[0]?.[0];
+
+    const update = useCallback(change => {
+        const result = refresh(typeof change === 'function' ? change(latest.current) : change);
+        latest.current = result;
+        setMarket(result);
+    }, []);
+
+    useEffect(() => saveMarket(market), [market]);
+    useEffect(() => {
+        const timer = setInterval(() => update(current => current), 5000);
+        return () => clearInterval(timer);
+    }, [update]);
     useEffect(() => {
         document.title = active ? active.name + ' | CraveNChat' : homeTitle;
         heading.current?.focus();
         return () => { document.title = homeTitle; };
     }, [active, section]);
 
+    function perform(operation) {
+        const current = refresh(latest.current);
+        const result = operation(current);
+        update(result.state ?? current);
+        return result;
+    }
+
+    function editOutlet(change) {
+        update(current => {
+            const shop = current.outlets.find(item => item.id === outlet?.id);
+            const staff = current.accounts.find(item => item.id === actor.id && item.enabled);
+            if (!canAccessOutlet(staff, shop) || staff.role !== 'restaurant') return current;
+            const snapshot = outletState(current, shop, staff);
+            const changed = change(snapshot);
+            const next = setOutlet(current, { ...shop, menu: changed.menu, service: changed.service });
+            return changed.activity === snapshot.activity ? next : marketLog(next, staff, changed.activity[0].text, changed.activity[0].at, shop.id);
+        });
+    }
+
     function announce(text) {
         setAnnouncement(current => ({ text, revision: (current?.revision ?? 0) + 1 }));
     }
 
+    function chooseAccount(id) {
+        setSelectedAccounts(current => ({ ...current, [role]: id }));
+        const next = new URLSearchParams(params);
+        next.set('account', id);
+        next.delete('outlet');
+        setParams(next, { replace: true });
+    }
+
+    function chooseOutlet(id) {
+        setSelectedOutlets(current => ({ ...current, [actor.id]: id }));
+        if (params.has('outlet')) {
+            const next = new URLSearchParams(params);
+            next.delete('outlet');
+            setParams(next, { replace: true });
+        }
+    }
+
+    function sectionLink(id) {
+        const query = new URLSearchParams({ account: actor.id });
+        if (id !== sections[0][0]) query.set('section', id);
+        if (outlet) query.set('outlet', outlet.id);
+        return '/tour/' + role + '?' + query;
+    }
+
     function reset() {
-        update(initialTour());
+        update(initialMarket());
+        setSelectedAccounts({});
+        setSelectedOutlets({});
+        setParams({}, { replace: true });
         setResetCount(count => count + 1);
         resetDialog.current.close();
-        announce('Tour reset.');
+        announce('Sample marketplace reset.');
     }
 
     if (!active) return <Navigate to="/tour/guide" replace />;
     const View = views[active.id];
     const Icon = active.icon;
+    const scoped = outlet ? outletState(market, outlet, actor) : null;
+    const needsOutlet = ['restaurant', 'kitchen'].includes(role);
+    const canRender = role === 'guide' || (actor && (!needsOutlet || outlet));
+    const buddyCount = role === 'customer' && market.connections.filter(item => item.status === 'offered' && item.people.includes(actor?.id) && !item.accepted.includes(actor?.id)).length;
 
     return <div className="cn-site cn-tour">
         <a href="#content" className="skip-link">Skip to content</a>
@@ -57,7 +150,7 @@ export default function TourWorkspace() {
         </header>
         <div className="cn-width cn-tour-frame">
             <aside className="cn-tour-sidebar">
-                <div className="cn-sidebar-title"><FlaskConical size={18} aria-hidden="true" /><strong>Demo tour</strong></div>
+                <div className="cn-sidebar-title"><FlaskConical size={18} aria-hidden="true" /><strong>Public preview</strong></div>
                 <Link to="/tour/guide" className="cn-guide-link" aria-current={role === 'guide' ? 'page' : undefined}><BookOpen size={18} aria-hidden="true" /> Tour guide</Link>
                 <nav aria-label="Tour roles">
                     {roles.map(item => {
@@ -68,29 +161,41 @@ export default function TourWorkspace() {
                     })}
                 </nav>
                 <div className="cn-sidebar-note">
-                    <p>Orders and changes stay in this browser session.</p>
+                    <p>Sample data stays in this browser tab.</p>
                     <button type="button" className="cn-text-action" onClick={() => resetDialog.current.showModal()}><RotateCcw size={16} aria-hidden="true" /> Reset tour</button>
                 </div>
             </aside>
             <main id="content" tabIndex={-1} className="cn-tour-main">
                 <header className={'cn-workspace-head cn-role-' + active.id}>
                     <div>
-                        <p className="cn-label">Canteen workspace</p>
+                        <p className="cn-label">{campus.name} · Sample marketplace</p>
                         <h1 ref={heading} tabIndex={-1}>{active.name}</h1>
                         <p>{active.description}</p>
                     </div>
                     <span className="cn-workspace-icon"><Icon size={31} strokeWidth={1.6} aria-hidden="true" /></span>
                 </header>
-                {active.sections && <nav className="cn-section-nav" aria-label={active.name + ' sections'}>
-                    {active.sections.map(([id, label], index) => <Link key={id} aria-current={section === id ? 'page' : undefined}
-                        to={'/tour/' + active.id + (index === 0 ? '' : '?section=' + id)}>{label}</Link>)}
+                {actor && <div className="cn-workspace-identity" aria-label="Preview profile">
+                    <label>View as <select value={actor.id} onChange={event => chooseAccount(event.target.value)}>
+                        {accounts.map(person => <option key={person.id} value={person.id}>{actorLabel(person, market.outlets)}</option>)}
+                    </select></label>
+                    {outlet && (needsOutlet || (role === 'customer' && section === 'menu')) && <label>Outlet
+                        <select value={outlet.id} disabled={outlets.length < 2} onChange={event => chooseOutlet(event.target.value)}>
+                            {outlets.map(shop => <option key={shop.id} value={shop.id}>{shop.name}</option>)}
+                        </select></label>}
+                </div>}
+                {sections && <nav className="cn-section-nav" aria-label={active.name + ' sections'}>
+                    {sections.map(([id, label]) => <Link key={id} aria-current={section === id ? 'page' : undefined} to={sectionLink(id)}>
+                        {label}{id === 'buddies' && buddyCount > 0 && <span className="cn-count">{buddyCount}</span>}
+                    </Link>)}
                 </nav>}
                 <div className="cn-sr-only" role="status" aria-live="polite">{announcement && <span key={announcement.revision}>{announcement.text}</span>}</div>
-                <View key={role + '-' + resetCount} section={section} state={state} update={update} announce={announce} />
+                {canRender ? <View key={[role, actor?.id, outlet?.id, resetCount].join('-')} section={section} state={scoped} market={market} actor={actor}
+                    outlet={outlet} chooseOutlet={chooseOutlet} update={update} editOutlet={editOutlet} perform={perform} announce={announce} />
+                    : <p className="cn-empty">This role has no assigned profile. Grant sample access from Restaurant or Admin.</p>}
             </main>
         </div>
         <dialog className="cn-reset-dialog" ref={resetDialog} aria-labelledby="tour-reset-title">
-            <h2 id="tour-reset-title">Reset the tour?</h2><p>This clears your practice orders, messages and menu changes.</p>
+            <h2 id="tour-reset-title">Reset the tour?</h2><p>This restores the sample customers, outlets, orders and conversations.</p>
             <div className="cn-form-actions">
                 <button type="button" className="cn-button cn-button-outline" onClick={() => resetDialog.current.close()}>Cancel</button>
                 <button type="button" className="cn-button cn-button-dark" onClick={reset}>Reset tour</button>

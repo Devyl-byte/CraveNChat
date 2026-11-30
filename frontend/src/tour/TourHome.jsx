@@ -24,7 +24,7 @@ export default function TourHome() {
                 <div className="cn-hero-copy">
                     <span className="cn-launch"><span aria-hidden="true" /> Business launch coming soon</span>
                     <h1 id="hero-title">Campus food.<br /><em>In good order.</em></h1>
-                    <p>See what happens from the first tap to the pickup counter. Try every side of the canteen in an interactive demo.</p>
+                    <p>Explore the restaurants around college, try pickup and connect with another customer in the public preview.</p>
                     <div className="cn-hero-actions">
                         <Link className="cn-button cn-button-primary" to="/tour/guide">Start the demo tour <ArrowRight size={19} aria-hidden="true" /></Link>
                         <a className="cn-text-action" href="#explore">Choose a role <ArrowDown size={17} aria-hidden="true" /></a>
@@ -42,7 +42,7 @@ export default function TourHome() {
             <section className="cn-explore" id="explore" aria-labelledby="roles-title" tabIndex={-1}>
                 <div className="cn-section-head">
                     <h2 id="roles-title">Explore every side.</h2>
-                    <p>Switch roles any time. Your practice orders follow you.</p>
+                    <p>Switch roles any time. Try multiple accounts, outlets, and campus admin roles.</p>
                 </div>
                 <div className="cn-roles">
                     {roles.map(({ id, name, icon, description }) => {

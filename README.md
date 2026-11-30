@@ -4,20 +4,18 @@ CraveNChat lets campus customers browse the canteen menu, place pickup orders in
 
 ## Public coming-soon site
 
-The public site opens with a business launch notice and an interactive demo tour. It runs without a backend. Customer, Kitchen, Restaurant and Admin all share the same practice orders, menu and campus chat in the current browser tab. The restaurant controls and admin moderation in the tour are simulated in the browser.
+The public site is a sample marketplace for North Campus. Anyone can open Customer, Kitchen, Restaurant or Admin and use **View as** to switch profiles. All state lives in the current browser tab. Each visitor has a separate sandbox with sample payments, accounts, restaurants, orders and chats.
 
-Open **Tour guide** to see the end-to-end workflow and the controls available to each role.
-
-| Role | Controls in the public tour |
+| Workspace | What to try |
 | --- | --- |
-| Customer | Browse stock and dietary details, choose a pickup window, add a note, cancel before acceptance, show the pickup code, or report a chat message. |
-| Kitchen | Accept or decline pending orders, start prep, update the ETA, mark food ready, verify pickup codes, close unclaimed orders, and review ticket history. |
-| Restaurant | Publish dishes and manage prices, allergens and stock, configure intake capacity and pickup windows, pause ordering, and review collected sales. |
-| Admin | Apply a service-wide hold, review or resolve chat reports, restore hidden messages, pause posting, and filter the audit log. |
+| Customer | Shop at several outlets, use pay-at-pickup or a sample prepaid checkout, track orders and message the outlet. |
+| Kitchen | Work a single outlet queue. Assign tickets, accept or decline, update the ETA, verify the pickup code and record counter payment. |
+| Restaurant | Request and manage listings, assign teams, change menus and pickup settings, reply in the order inbox and reconcile each outlet’s shift. |
+| Admin | Switch between operations, support and platform accounts. Approve or hold outlets, claim cases and reports, manage admin access and inspect the audit log. |
 
-Follow a ticket from Customer to Kitchen and back to Customer for the pickup code. Return to Kitchen to verify the code and collect it. Cancelling or declining a ticket before prep releases its stock. After prep starts, staff can close an unclaimed ticket and the stock stays used. A restaurant pause, capacity limit or admin hold stops new orders while existing tickets can be fulfilled. Use **Reset tour** to restore the starting data.
+For lunch-buddy matching, place a prepaid order at Noodle Corner as Asha and at Campus Café as Kabir. Choose **Meet for lunch** and the same pickup window at both checkouts. Open **Lunch buddies** and accept the invite from both profiles to open the private chat.
 
-For a live rollout of this workflow, the hosted API needs per-role sign-in and permissions, persistent inventory and order history, and order updates across devices. The tour models payment at pickup.
+The public tour models the business workflows with sample transactions and local role switching. A live rollout needs server-side sign-in and permissions, shared storage and updates across users, a payment provider and real restaurant records. Use **Reset tour** to restore the sample marketplace.
 
 Deploy the coming-soon site on Vercel with the Vite preset and the `frontend` root directory. Leave `VITE_SITE_MODE` unset and use `npm run build` with output in `dist`. The tour does not need an API URL or database.
 

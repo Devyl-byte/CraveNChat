@@ -6,7 +6,7 @@ export function TicketStatus({ status }) {
 
 export function TicketItems({ items, prices = false }) {
     return <ul className="cn-ticket-items">{items.map(item => <li key={item.id}>
-        <span>{item.quantity} × {item.name}</span>
+        <span>{item.quantity} × {item.name}{item.addOn && ' + ' + item.addOn}</span>
         {prices && <strong>{amount(item.quantity * item.price)}</strong>}
     </li>)}</ul>;
 }

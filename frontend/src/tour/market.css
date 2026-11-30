@@ -1,0 +1,91 @@
+/* Marketplace profiles and outlet directory */
+.cn-workspace-identity {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 290px));
+    gap: 8px 14px;
+    margin: -6px 0 17px;
+}
+.cn-workspace-identity label, .cn-lunch-settings label, .cn-topic, .cn-compose-form label {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    font-weight: 750;
+}
+.cn-workspace-identity select, .cn-lunch-settings :is(input, select), .cn-topic select, .cn-compose-form textarea {
+    min-height: 44px;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #c8c3b3;
+    border-radius: 8px;
+    padding: 7px 10px;
+    background: var(--cn-white);
+    color: var(--cn-ink);
+    font-weight: 500;
+}
+.cn-workspace-identity select:disabled { color: var(--cn-muted); opacity: 1; }
+.cn-section-nav a { gap: 5px; }
+.cn-section-nav .cn-count { min-width: 21px; padding: 1px 5px; text-align: center; font-size: 12px; }
+.cn-outlet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.cn-outlet-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.cn-outlet-card > :is(img, .cn-dish-art) { width: 100%; aspect-ratio: 1.85; object-fit: cover; }
+.cn-outlet-body { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 13px; }
+.cn-outlet-body h3 { font-size: 22px; font-weight: 800; line-height: 1.12; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.cn-outlet-body .cn-ticket-head .cn-status { color: var(--cn-ink); }
+.cn-outlet-body p { margin: 0; color: var(--cn-muted); font-size: 15px; }
+.cn-outlet-body p svg { display: inline; vertical-align: -2px; }
+.cn-outlet-body .cn-button { align-self: flex-start; margin-top: auto; }
+.cn-test-payment p { margin: 9px 0; color: var(--cn-muted); }
+.cn-test-options { display: grid; gap: 7px; }
+.cn-ticket-note { overflow-wrap: anywhere; }
+.cn-receipt .cn-help { margin-top: 4px; }
+.cn-follow-link { display: flex; width: fit-content; margin-top: 4px; }
+.cn-inline-form .cn-paid-check { display: flex; gap: 6px; }
+.cn-inline-form .cn-paid-check input { width: 16px; min-height: 16px; padding: 0; }
+
+.cn-market-split {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 11px;
+}
+.cn-lunch-settings, .cn-connection-card {
+    display: grid;
+    gap: 9px;
+}
+.cn-lunch-settings .cn-button { justify-self: start; }
+.cn-market-split h3, .cn-case h3, .cn-connection-card h3 { font-size: 20px; line-height: 1.18; font-weight: 800; }
+.cn-market-split p, .cn-case p { margin: 0; overflow-wrap: anywhere; }
+.cn-market-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 10px; padding: 9px 0; overflow-wrap: anywhere; }
+.cn-market-list > li + li { border-top: 1px solid var(--cn-line); }
+.cn-market-list > li:first-child { padding-top: 0; }
+.cn-market-list > li:last-child { padding-bottom: 0; }
+.cn-market-list p, .cn-case .cn-panel-heading p, .cn-connection-card .cn-panel-heading p { color: var(--cn-muted); font-size: 14px; }
+.cn-order-conversation { margin-top: 7px; border-top: 1px solid var(--cn-line); padding-top: 10px; }
+.cn-order-conversation > .cn-ticket-head, .cn-order-conversation > .cn-help, .cn-topic { margin: 0 0 7px; }
+.cn-compose-form textarea { resize: vertical; }
+.cn-compose-form .cn-button { margin-top: 5px; }
+.cn-message-time { font-size: 12px; color: var(--cn-muted); }
+.cn-message-actions .cn-button { padding-inline: 9px; }
+.cn-separate-actions { margin-top: 9px; }
+.cn-unmute { margin-bottom: 8px; }
+.cn-guide-scenarios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.cn-guide-scenarios h3 { font-size: 20px; font-weight: 800; margin-bottom: 5px; }
+.cn-guide-scenarios p { margin: 0; color: var(--cn-muted); }
+.cn-guide-scenarios .cn-text-action { margin-top: 5px; }
+.cn-shift-close { margin-top: 12px; }
+.cn-shift-close .cn-inline-success, .cn-shift-close .cn-inline-error { margin-top: 8px; }
+
+@media (max-width: 1000px) {
+    .cn-outlet-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 610px) {
+    .cn-market-split, .cn-guide-scenarios { grid-template-columns: minmax(0, 1fr); }
+    .cn-workspace-identity { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .cn-workspace-identity label:only-child { grid-column: 1 / -1; }
+    .cn-demo-messages li { grid-template-columns: minmax(0,1fr); }
+    .cn-outlet-body p { font-size: 14px; }
+    .cn-outlet-body h3 { font-size: 19px; }
+}
+@media (max-width: 390px) {
+    .cn-outlet-grid { grid-template-columns: minmax(0, 1fr); }
+}

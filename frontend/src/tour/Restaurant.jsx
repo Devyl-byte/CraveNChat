@@ -3,7 +3,12 @@ import { ChevronRight, ChefHat, Pencil, Plus, Store } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { TicketStatus } from './OrderDetails';
 import { amount, categories, isActive, logActivity, ticketNumber, timeLabel, totalFor } from './tourData';
-import { intakeIssue, pickupWindows } from './tourOrders';
+import { pickupWindows } from './tourOrders';
+import { canAccessOutlet, paymentLabels } from './marketData';
+import { closeShift, shiftTotals } from './marketAdmin';
+import { orderIntake } from './marketOrders';
+import OutletSettings from './OutletSettings';
+import OrderSupport from './OrderSupport';
 
 const newDish = { name: '', price: '', category: 'Snacks', description: '', stock: 0, vegetarian: false, allergens: '', available: true };
 
@@ -34,12 +39,19 @@ function MenuEditor({ state, update, announce }) {
         const description = draft.description.trim();
         const price = Number(draft.price);
         const stock = Number(draft.stock);
+        const addOnName = (draft.addOn?.name ?? '').trim();
+        const addOnPrice = Number(draft.addOn?.price);
         if (!name || !description || !Number.isFinite(price) || price < 0.01 || price > 9999 ||
             draft.stock === '' || !Number.isInteger(stock) || stock < 0 || stock > 999) {
             setFeedback({ error: true, text: 'Enter a name, description, valid price and whole-number stock from 0 to 999.' });
             return;
         }
-        const dish = { ...draft, id: draft.id ?? crypto.randomUUID(), name, description, price, stock, allergens: draft.allergens.trim() };
+        if (addOnName && (!Number.isFinite(addOnPrice) || addOnPrice <= 0 || addOnPrice > 999)) {
+            setFeedback({ error: true, text: 'Enter a price from ₹0.01 to ₹999 for the optional add-on.' });
+            return;
+        }
+        const addOn = addOnName ? { name: addOnName, price: addOnPrice } : null;
+        const dish = { ...draft, id: draft.id ?? crypto.randomUUID(), name, description, price, stock, addOn, allergens: draft.allergens.trim() };
         const text = name + (draft.id ? ' updated' : ' added') + ' · ' + amount(price) + ' · ' + stock + ' available' + (dish.available ? '.' : ' · hidden.');
         update(current => logActivity({
             ...current,
@@ -74,6 +86,8 @@ function MenuEditor({ state, update, announce }) {
                 <label>Category <select value={draft.category} onChange={event => change('category', event.target.value)}>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
                 <label className="cn-description-field">Description <textarea required maxLength={150} value={draft.description} onChange={event => change('description', event.target.value)} /></label>
                 <label className="cn-form-wide">Allergens <input maxLength={100} value={draft.allergens} onChange={event => change('allergens', event.target.value)} placeholder="For example, wheat, milk" /></label>
+                <label>Add-on name <input maxLength={45} value={draft.addOn?.name ?? ''} onChange={event => change('addOn', { ...draft.addOn, name: event.target.value })} /></label>
+                <label>Add-on price (₹) <input type="number" min="0.01" max="999" step="0.01" value={draft.addOn?.price ?? ''} onChange={event => change('addOn', { ...draft.addOn, price: event.target.value })} /></label>
                 <label className="cn-checkbox"><input type="checkbox" checked={draft.vegetarian} onChange={event => change('vegetarian', event.target.checked)} /> Vegetarian</label>
                 <label className="cn-checkbox"><input type="checkbox" checked={draft.available} onChange={event => change('available', event.target.checked)} /> Publish on menu</label>
             </div>
@@ -100,11 +114,11 @@ function MenuEditor({ state, update, announce }) {
     </section>;
 }
 
-function ServiceSettings({ state, update, announce }) {
+function ServiceSettings({ state, market, outlet, update, announce }) {
     const [draft, setDraft] = useState(state.service);
     const [feedback, setFeedback] = useState(null);
     const open = state.orders.filter(isActive).length;
-    const blocked = intakeIssue(state);
+    const blocked = orderIntake(market, outlet);
 
     function save(event) {
         event.preventDefault();
@@ -113,14 +127,18 @@ function ServiceSettings({ state, update, announce }) {
         const intervalMinutes = Number(fields.get('intervalMinutes'));
         const windows = Number(fields.get('windows'));
         const capacity = Number(fields.get('capacity'));
+        const reviewMinutes = Number(fields.get('reviewMinutes'));
+        const graceMinutes = Number(fields.get('graceMinutes'));
         if (!Number.isInteger(prepMinutes) || prepMinutes < 5 || prepMinutes > 60 ||
             ![10, 15, 20, 30].includes(intervalMinutes) || ![0, 1, 2, 3].includes(windows) ||
-            !Number.isInteger(capacity) || capacity < 1 || capacity > 40) {
-            setFeedback({ error: true, text: 'Use a 5–60 minute lead time and a capacity of 1–40 tickets.' });
+            !Number.isInteger(capacity) || capacity < 1 || capacity > 40 ||
+            !Number.isInteger(reviewMinutes) || reviewMinutes < 2 || reviewMinutes > 10 ||
+            !Number.isInteger(graceMinutes) || graceMinutes < 5 || graceMinutes > 30) {
+            setFeedback({ error: true, text: 'Check the allowed ranges for the lead time, queue limit, review deadline and pickup grace period.' });
             return;
         }
-        const text = 'Updated pickup settings: ' + prepMinutes + ' min lead time, ' + windows + ' extra windows at ' + intervalMinutes + ' min intervals, capacity ' + capacity + '.';
-        update(current => logActivity({ ...current, service: { ...current.service, prepMinutes, intervalMinutes, windows, capacity } }, 'Restaurant', text));
+        const text = 'Updated pickup settings: ' + prepMinutes + ' min lead time, ' + windows + ' extra windows at ' + intervalMinutes + ' min intervals, capacity ' + capacity + ', review ' + reviewMinutes + ' min, grace ' + graceMinutes + ' min.';
+        update(current => logActivity({ ...current, service: { ...current.service, prepMinutes, intervalMinutes, windows, capacity, reviewMinutes, graceMinutes } }, 'Restaurant', text));
         setFeedback({ text: 'Service settings saved.' });
         announce(text);
     }
@@ -154,6 +172,8 @@ function ServiceSettings({ state, update, announce }) {
                 </select></label>
                 <label>Time between windows <select name="intervalMinutes" value={draft.intervalMinutes} onChange={event => setField('intervalMinutes', event.target.value)}>{[10, 15, 20, 30].map(minutes => <option key={minutes} value={minutes}>{minutes} minutes</option>)}</select></label>
                 <label>Active ticket limit <input name="capacity" type="number" min="1" max="40" step="1" required value={draft.capacity} onChange={event => setField('capacity', event.target.value)} /><small>Intake pauses while the queue is full.</small></label>
+                <label>Kitchen review deadline (minutes) <input name="reviewMinutes" type="number" min="2" max="10" step="1" required value={draft.reviewMinutes} onChange={event => setField('reviewMinutes', event.target.value)} /><small>Pending tickets close automatically at the deadline.</small></label>
+                <label>Pickup grace period (minutes) <input name="graceMinutes" type="number" min="5" max="30" step="1" required value={draft.graceMinutes ?? 10} onChange={event => setField('graceMinutes', event.target.value)} /><small>Staff can close a no-show after this period.</small></label>
             </div>
             <button type="submit" className="cn-button cn-button-dark">Save service settings</button>
             {feedback && <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'cn-inline-error' : 'cn-inline-success'}>{feedback.text}</p>}
@@ -162,28 +182,61 @@ function ServiceSettings({ state, update, announce }) {
     </section>;
 }
 
-function Sales({ state }) {
-    const collected = state.orders.filter(order => order.status === 'collected');
-    const count = collected.reduce((sum, order) => sum + order.items.reduce((quantity, item) => quantity + item.quantity, 0), 0);
-    const revenue = collected.reduce((sum, order) => sum + totalFor(order.items), 0);
+function ShiftClose({ market, actor, outlet, perform }) {
+    const [feedback, setFeedback] = useState(null);
+    const { counter, prepaid } = shiftTotals(market, outlet);
+    const open = market.orders.filter(order => order.outletId === outlet.id && isActive(order)).length;
+    const last = outlet.shifts?.[0];
+
+    return <details className="cn-panel cn-order-details cn-shift-close">
+        <summary>Reconcile and close shift</summary>
+        <p>Expected at the counter {amount(counter)} · Prepaid pickups {amount(prepaid)}</p>
+        {open > 0 && <p className="cn-inline-warning">Finish {open} open {open === 1 ? 'ticket or reservation' : 'tickets or reservations'} before closing.</p>}
+        <form className="cn-inline-form" onSubmit={event => {
+            event.preventDefault();
+            const cash = new FormData(event.currentTarget).get('cash');
+            const { error, message } = perform(current => closeShift(current, actor.id, outlet.id, cash));
+            setFeedback({ error, message });
+            if (!error) event.currentTarget.reset();
+        }}>
+            <label>Cash counted (₹) <input name="cash" type="number" min="0" max="999999" step="0.01" required /></label>
+            <button type="submit" className="cn-button cn-button-dark" disabled={open > 0}>Record shift close</button>
+        </form>
+        {feedback && <p className={feedback.error ? 'cn-inline-error' : 'cn-inline-success'} role={feedback.error ? 'alert' : 'status'}>{feedback.error ?? feedback.message}</p>}
+        {last && <p className="cn-help">Last closed by {last.by} at {timeLabel(last.at)} · Counter expected {amount(last.counter)} · Counted {amount(last.counted)} · Difference {amount(last.variance)}</p>}
+    </details>;
+}
+
+function Sales({ state, market, actor, outlet, perform }) {
+    const [all, setAll] = useState(false);
+    const available = all && actor.kind === 'owner' ? market.orders.filter(order => canAccessOutlet(actor, market.outlets.find(item => item.id === order.outletId))) : state.orders;
+    const closed = available.filter(order => !isActive(order));
+    const collected = closed.filter(order => order.status === 'collected' && order.payment.status === 'paid');
+    const prepaid = collected.filter(order => order.payment.method === 'prepaid').reduce((sum, order) => sum + totalFor(order.items), 0);
+    const counter = collected.filter(order => order.payment.method === 'counter').reduce((sum, order) => sum + totalFor(order.items), 0);
+    const worker = market.accounts.find(person => person.enabled && person.role === 'kitchen' && person.outletId === outlet.id);
 
     return <section aria-labelledby="sales-title">
-        <div className="cn-content-head"><div><h2 id="sales-title">Pickup sales</h2><p>Totals for collected tickets in this tour session.</p></div>
-            <Link className="cn-button cn-button-outline" to="/tour/kitchen?section=history">Ticket history <ChevronRight size={17} aria-hidden="true" /></Link>
+        <div className="cn-content-head"><div><h2 id="sales-title">Pickup sales</h2><p>{all ? 'Across your outlets' : outlet.name} · Closed orders in this sample shift</p></div>
+            {worker && <Link className="cn-button cn-button-outline" to={'/tour/kitchen?section=history&account=' + worker.id}>Ticket history <ChevronRight size={17} aria-hidden="true" /></Link>}
         </div>
+        {actor.kind === 'owner' && <label className="cn-checkbox cn-view-tools"><input type="checkbox" checked={all} onChange={event => setAll(event.target.checked)} /> Show all my outlets</label>}
         <div className="cn-metrics">
-            {[[amount(revenue), 'Collected value'], [collected.length, 'Collected orders'], [count, 'Items handed off']].map(([value, label]) =>
+            {[[amount(prepaid + counter), 'Collected value'], [amount(prepaid), 'Prepaid'], [amount(counter), 'Pay at counter']].map(([value, label]) =>
                 <div className="cn-panel cn-metric" key={label}><p>{label}</p><strong>{value}</strong></div>)}
         </div>
-        {collected.length ? <ul className="cn-panel cn-sales-list">{collected.map(order => <li key={order.id}>
-            <div><strong>Order {ticketNumber(order.id)}</strong><small>{timeLabel(order.history.at(-1).at)}</small></div>
+        {closed.length ? <ul className="cn-panel cn-sales-list">{closed.map(order => <li key={order.id}>
+            <div><strong>Order {ticketNumber(order.id)}</strong><small>{market.outlets.find(item => item.id === order.outletId)?.name} · {timeLabel(order.history.at(-1).at)} · {paymentLabels[order.payment.status]}</small></div>
             <TicketStatus status={order.status} /><strong>{amount(totalFor(order.items))}</strong>
-        </li>)}</ul> : <p className="cn-empty">Collect a ticket in Kitchen to see a sale here.</p>}
+        </li>)}</ul> : <p className="cn-empty">Close a ticket in Kitchen to see it here.</p>}
+        {!all && <ShiftClose market={market} actor={actor} outlet={outlet} perform={perform} />}
     </section>;
 }
 
 export default function Restaurant(props) {
-    if (props.section === 'service') return <ServiceSettings {...props} />;
-    if (props.section === 'sales') return <Sales state={props.state} />;
-    return <MenuEditor {...props} />;
+    if (props.section === 'service') return <ServiceSettings {...props} update={props.editOutlet} />;
+    if (props.section === 'sales') return <Sales {...props} />;
+    if (props.section === 'staff' || props.section === 'outlets') return <OutletSettings key={props.section} {...props} />;
+    if (props.section === 'inbox') return <OrderSupport {...props} />;
+    return <MenuEditor {...props} update={props.editOutlet} />;
 }

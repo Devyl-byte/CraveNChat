@@ -3,31 +3,32 @@ import { ChefHat, LayoutDashboard, ShoppingBag, Store } from 'lucide-react';
 export const roles = [
     {
         id: 'customer', name: 'Customer', icon: ShoppingBag,
-        description: 'Build a pickup order, follow its progress and join campus chat.',
-        sections: [['menu', 'Menu'], ['orders', 'My orders'], ['chat', 'Campus chat']],
-        controls: ['Browse by category, stock and dietary label', 'Choose a pickup window and add a note', 'Cancel before acceptance and show a code at pickup'],
+        description: 'Browse nearby restaurants, order pickup and connect with other customers.',
+        sections: [['directory', 'Restaurants'], ['menu', 'Menu'], ['orders', 'My orders'], ['chat', 'Campus chat'], ['buddies', 'Lunch buddies']],
+        controls: ['Shop from any listed outlet and choose a pickup time', 'Pay at pickup or try prepaid checkout', 'Message the outlet or match with another prepaid customer'],
     },
     {
         id: 'kitchen', name: 'Kitchen', icon: ChefHat,
-        description: 'Review incoming tickets and hand off pickup orders.',
+        description: 'Work your outlet’s queue from ticket review to pickup.',
         sections: [['queue', 'Order queue'], ['history', 'Ticket history']],
-        controls: ['Accept, decline or close tickets with a reason', 'Start prep, update the ETA and mark food ready', 'Verify pickup codes or close unclaimed tickets'],
+        controls: ['Assign, accept, or decline tickets for your outlet', 'Start prep, update the ETA and mark food ready', 'Verify pickup codes, record counter payment, or close unclaimed tickets'],
     },
     {
         id: 'restaurant', name: 'Restaurant', icon: Store,
-        description: 'Manage the canteen menu, stock and pickup service.',
-        sections: [['menu', 'Menu'], ['service', 'Service settings'], ['sales', 'Sales']],
-        controls: ['Publish dishes and set prices, stock and dietary details', 'Set lead time, pickup windows and queue capacity', 'Pause new orders and review collected sales'],
+        description: 'Manage listings, staff, inventory and service for your outlets.',
+        sections: [['menu', 'Menu'], ['service', 'Service settings'], ['outlets', 'Outlets'], ['staff', 'Team'], ['sales', 'Sales'], ['inbox', 'Order inbox']],
+        controls: ['Request outlet listings and grant outlet staff access', 'Manage prices, stock, prep time, pickup windows and queue capacity', 'Reply to private order conversations and review sales'],
     },
     {
         id: 'admin', name: 'Admin', icon: LayoutDashboard,
-        description: 'Oversee the canteen, review reports and audit changes.',
-        sections: [['overview', 'Overview'], ['moderation', 'Moderation'], ['audit', 'Audit log']],
-        controls: ['Place a service-wide hold on new orders', 'Resolve chat reports, restore messages and pause posting', 'Filter the audit trail by role and action'],
+        description: 'Approve listings, operate the campus, support customers and manage access.',
+        sections: [['overview', 'Overview'], ['outlets', 'Outlet listings'], ['support', 'Support'], ['moderation', 'Moderation'], ['audit', 'Audit log'], ['access', 'Admin access']],
+        controls: ['Operations admins approve listings and control intake', 'Support admins claim cases and moderate chat reports', 'Platform admins manage named campus access and audit changes'],
     },
 ];
 
 export const statuses = {
+    paymentPending: 'Awaiting payment',
     placed: 'Awaiting acceptance',
     accepted: 'Accepted',
     preparing: 'Preparing',
@@ -122,14 +123,6 @@ export function readTour() {
         return initialTour();
     } catch {
         return initialTour();
-    }
-}
-
-export function saveTour(state) {
-    try {
-        sessionStorage.setItem(storageKey, JSON.stringify(state));
-    } catch {
-        // The workspace remains usable in memory when browser storage is unavailable.
     }
 }
 
