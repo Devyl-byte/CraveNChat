@@ -5,16 +5,18 @@ import Admin from './Admin';
 import Customer from './Customer';
 import Kitchen from './Kitchen';
 import Restaurant from './Restaurant';
+import ShopLayout from './ShopLayout';
 import TourGuide from './TourGuide';
 import { TourBrand } from './TourHome';
 import { roles } from './tourData';
 import { accountKinds, canAccessOutlet, campus, initialMarket, marketLog, outletState, readMarket, saveMarket, setOutlet } from './marketData';
 import { expireOrders } from './marketOrders';
 import { refreshConnections } from './marketConnections';
+import { shopPath } from './shopNavigation';
 
 const views = { customer: Customer, kitchen: Kitchen, restaurant: Restaurant, admin: Admin, guide: TourGuide };
 const guide = { id: 'guide', name: 'Tour guide', icon: BookOpen, description: 'Follow an order, switch roles and see how the nearby restaurants operate.' };
-const homeTitle = 'CraveNChat | Campus Canteen';
+const homeTitle = 'CraveNChat | Campus Pickup';
 
 function sectionsFor(role, actor) {
     if (role.id !== 'admin') return role.sections;
@@ -36,7 +38,7 @@ function refresh(state) {
 }
 
 export default function TourWorkspace() {
-    const { role } = useParams();
+    const { role = 'customer' } = useParams();
     const [params, setParams] = useSearchParams();
     const [market, setMarket] = useState(() => refresh(readMarket()));
     const latest = useRef(market);
@@ -53,10 +55,14 @@ export default function TourWorkspace() {
     const actor = accounts.find(item => item.id === requestedActor) ?? accounts[0];
     const outlets = actor && ['customer', 'kitchen', 'restaurant'].includes(role)
         ? market.outlets.filter(item => canAccessOutlet(actor, item)) : [];
-    const outlet = outlets.find(item => item.id === (params.get('outlet') ?? selectedOutlets[actor?.id])) ?? outlets[0];
     const sections = active && actor ? sectionsFor(active, actor) : null;
     const requested = params.get('section') ?? (params.get('panel') === 'chat' ? 'chat' : null);
     const section = sections?.find(([id]) => id === requested)?.[0] ?? sections?.[0]?.[0];
+    const reservation = role === 'customer' && section === 'checkout'
+        ? market.orders.find(order => order.customerId === actor?.id && order.status === 'paymentPending') : null;
+    const outlet = reservation
+        ? market.outlets.find(item => item.id === reservation.outletId)
+        : outlets.find(item => item.id === (params.get('outlet') ?? selectedOutlets[actor?.id])) ?? outlets[0];
 
     const update = useCallback(change => {
         const result = refresh(typeof change === 'function' ? change(latest.current) : change);
@@ -70,8 +76,9 @@ export default function TourWorkspace() {
         return () => clearInterval(timer);
     }, [update]);
     useEffect(() => {
-        document.title = active ? active.name + ' | CraveNChat' : homeTitle;
-        heading.current?.focus();
+        document.title = active?.id === 'customer' && section === 'directory' ? homeTitle : active ? active.name + ' | CraveNChat' : homeTitle;
+        heading.current?.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
         return () => { document.title = homeTitle; };
     }, [active, section]);
 
@@ -139,18 +146,40 @@ export default function TourWorkspace() {
     const needsOutlet = ['restaurant', 'kitchen'].includes(role);
     const canRender = role === 'guide' || (actor && (!needsOutlet || outlet));
     const buddyCount = role === 'customer' && market.connections.filter(item => item.status === 'offered' && item.people.includes(actor?.id) && !item.accepted.includes(actor?.id)).length;
+    const startReset = () => resetDialog.current.showModal();
+    const resetPrompt = <dialog className="cn-reset-dialog" ref={resetDialog} aria-labelledby="tour-reset-title">
+        <h2 id="tour-reset-title">Reset the tour?</h2><p>This restores the sample customers, outlets, orders and conversations.</p>
+        <div className="cn-form-actions">
+            <button type="button" className="cn-button cn-button-outline" onClick={() => resetDialog.current.close()}>Cancel</button>
+            <button type="button" className="cn-button cn-button-dark" onClick={reset}>Reset tour</button>
+        </div>
+    </dialog>;
+    const content = <>
+        <div className="cn-sr-only" role="status" aria-live="polite">{announcement && <span key={announcement.revision}>{announcement.text}</span>}</div>
+        {canRender ? <View key={[role, actor?.id, outlet?.id, resetCount].join('-')} section={section} state={scoped} market={market} actor={actor}
+            outlet={outlet} chooseOutlet={chooseOutlet} update={update} editOutlet={editOutlet} perform={perform} announce={announce} />
+            : <p className="cn-empty">This role has no assigned profile. Grant sample access from Restaurant or Admin.</p>}
+    </>;
 
-    return <div className="cn-site cn-tour">
+    if (role === 'customer' && actor) {
+        return <ShopLayout market={market} actor={actor} accounts={accounts} section={section} outlet={outlet}
+            chooseAccount={chooseAccount} buddyCount={buddyCount} startReset={startReset} contentRef={heading}>
+            {content}
+            {resetPrompt}
+        </ShopLayout>;
+    }
+
+    return <div className="cn-site cn-tour cn-operations">
         <a href="#content" className="skip-link">Skip to content</a>
         <header className="cn-tour-header">
             <div className="cn-width cn-tour-header-inner">
                 <TourBrand />
-                <Link to="/" className="cn-text-action"><ArrowLeft size={17} aria-hidden="true" /> Back to home</Link>
+                <Link to={shopPath(selectedAccounts.customer)} className="cn-text-action"><ArrowLeft size={17} aria-hidden="true" /> Customer app</Link>
             </div>
         </header>
         <div className="cn-width cn-tour-frame">
             <aside className="cn-tour-sidebar">
-                <div className="cn-sidebar-title"><FlaskConical size={18} aria-hidden="true" /><strong>Public preview</strong></div>
+                <div className="cn-sidebar-title"><FlaskConical size={18} aria-hidden="true" /><strong>Workspaces</strong></div>
                 <Link to="/tour/guide" className="cn-guide-link" aria-current={role === 'guide' ? 'page' : undefined}><BookOpen size={18} aria-hidden="true" /> Tour guide</Link>
                 <nav aria-label="Tour roles">
                     {roles.map(item => {
@@ -162,7 +191,7 @@ export default function TourWorkspace() {
                 </nav>
                 <div className="cn-sidebar-note">
                     <p>Sample data stays in this browser tab.</p>
-                    <button type="button" className="cn-text-action" onClick={() => resetDialog.current.showModal()}><RotateCcw size={16} aria-hidden="true" /> Reset tour</button>
+                    <button type="button" className="cn-text-action" onClick={startReset}><RotateCcw size={16} aria-hidden="true" /> Reset tour</button>
                 </div>
             </aside>
             <main id="content" tabIndex={-1} className="cn-tour-main">
@@ -188,18 +217,9 @@ export default function TourWorkspace() {
                         {label}{id === 'buddies' && buddyCount > 0 && <span className="cn-count">{buddyCount}</span>}
                     </Link>)}
                 </nav>}
-                <div className="cn-sr-only" role="status" aria-live="polite">{announcement && <span key={announcement.revision}>{announcement.text}</span>}</div>
-                {canRender ? <View key={[role, actor?.id, outlet?.id, resetCount].join('-')} section={section} state={scoped} market={market} actor={actor}
-                    outlet={outlet} chooseOutlet={chooseOutlet} update={update} editOutlet={editOutlet} perform={perform} announce={announce} />
-                    : <p className="cn-empty">This role has no assigned profile. Grant sample access from Restaurant or Admin.</p>}
+                {content}
             </main>
         </div>
-        <dialog className="cn-reset-dialog" ref={resetDialog} aria-labelledby="tour-reset-title">
-            <h2 id="tour-reset-title">Reset the tour?</h2><p>This restores the sample customers, outlets, orders and conversations.</p>
-            <div className="cn-form-actions">
-                <button type="button" className="cn-button cn-button-outline" onClick={() => resetDialog.current.close()}>Cancel</button>
-                <button type="button" className="cn-button cn-button-dark" onClick={reset}>Reset tour</button>
-            </div>
-        </dialog>
+        {resetPrompt}
     </div>;
 }

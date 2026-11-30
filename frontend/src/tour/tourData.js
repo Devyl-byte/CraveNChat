@@ -4,7 +4,7 @@ export const roles = [
     {
         id: 'customer', name: 'Customer', icon: ShoppingBag,
         description: 'Browse nearby restaurants, order pickup and connect with other customers.',
-        sections: [['directory', 'Restaurants'], ['menu', 'Menu'], ['orders', 'My orders'], ['chat', 'Campus chat'], ['buddies', 'Lunch buddies']],
+        sections: [['directory', 'Restaurants'], ['menu', 'Menu'], ['checkout', 'Checkout'], ['orders', 'My orders'], ['chat', 'Campus chat'], ['buddies', 'Lunch buddies']],
         controls: ['Shop from any listed outlet and choose a pickup time', 'Pay at pickup or try prepaid checkout', 'Message the outlet or match with another prepaid customer'],
     },
     {

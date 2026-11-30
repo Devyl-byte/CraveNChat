@@ -62,7 +62,7 @@ export default function LunchBuddy({ market, actor, update, perform }) {
     }
 
     return <section aria-labelledby="buddies-title">
-        <div className="cn-content-head"><div><h2 id="buddies-title">Lunch buddies</h2><p>Connect privately with another customer after prepaid checkout in the same college hub.</p></div></div>
+        <div className="cn-shop-page-head"><h1 id="buddies-title">Lunch buddies</h1><p>Connect with another customer after prepaid checkout in the same college hub.</p></div>
         <div className="cn-market-split">
             <div className="cn-column">
                 {feedback && <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'cn-inline-error' : 'cn-inline-success'}>{feedback.text}</p>}

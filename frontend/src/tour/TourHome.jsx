@@ -2,8 +2,8 @@ import { ArrowDown, ArrowRight, ArrowUpRight, ChefHat, CircleCheck, Utensils } f
 import { Link } from 'react-router-dom';
 import { roles } from './tourData';
 
-export function TourBrand() {
-    return <Link to="/" className="cn-brand" aria-label="CraveNChat home">
+export function TourBrand({ to = '/' }) {
+    return <Link to={to} className="cn-brand" aria-label="CraveNChat home">
         <span className="cn-brand-mark"><Utensils size={19} aria-hidden="true" /></span>
         <span>crave<span className="cn-brand-accent">n</span>chat<span className="cn-brand-dot">.</span></span>
     </Link>;

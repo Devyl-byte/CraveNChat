@@ -50,7 +50,7 @@ export default function TourChat({ market, actor, update }) {
     }
 
     return <section aria-labelledby="campus-chat-title">
-        <div className="cn-content-head"><div><h2 id="campus-chat-title">{campus.name} chat</h2><p>Share menu links and talk about places to eat around college.</p></div></div>
+        <div className="cn-shop-page-head"><h1 id="campus-chat-title">{campus.name} chat</h1><p>Share menus and find food recommendations around campus.</p></div>
         <div className="cn-panel cn-chat-room">
             <p className="cn-service-label"><MessageSquare size={17} aria-hidden="true" />{market.chatOpen ? 'Posting is open' : 'Posting paused by campus support'}</p>
             {muted.length > 0 && <button type="button" className="cn-button cn-button-outline cn-unmute" onClick={() => {

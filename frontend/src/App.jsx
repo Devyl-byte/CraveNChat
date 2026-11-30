@@ -4,6 +4,7 @@ import TourHome from './tour/TourHome';
 import TourWorkspace from './tour/TourWorkspace';
 import './tour/tour.css';
 import './tour/market.css';
+import './tour/shop.css';
 
 const LiveApp = lazy(() => import('./LiveApp'));
 
@@ -12,7 +13,8 @@ function App() {
         {import.meta.env.VITE_SITE_MODE === 'live'
             ? <Suspense fallback={<p role="status">Loading the canteen…</p>}><LiveApp /></Suspense>
             : <Routes>
-                <Route path="/" element={<TourHome />} />
+                <Route path="/" element={<TourWorkspace />} />
+                <Route path="/preview" element={<TourHome />} />
                 <Route path="/tour" element={<Navigate to="/tour/guide" replace />} />
                 <Route path="/tour/:role" element={<TourWorkspace />} />
                 <Route path="/menu" element={<Navigate to="/tour/customer?section=menu" replace />} />

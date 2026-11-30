@@ -25,7 +25,7 @@ export default function TourGuide() {
     return <div className="cn-guide">
         <section aria-labelledby="guide-flow">
             <div className="cn-content-head"><div><h2 id="guide-flow">Try the marketplace</h2>
-                <p>Use View as to switch sample profiles. Every role shares the same practice orders and conversations in this tab.</p></div></div>
+                <p>Use Workspaces in the customer app to switch sample profiles. Orders carry across roles in this tab.</p></div></div>
             <div className="cn-guide-scenarios">{scenarios.map(scenario => <article className="cn-panel" key={scenario.title}>
                 <h3>{scenario.title}</h3><p>{scenario.text}</p>
                 <Link className="cn-text-action" to={scenario.path}>{scenario.label} <ArrowRight size={17} aria-hidden="true" /></Link>

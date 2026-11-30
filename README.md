@@ -4,7 +4,7 @@ CraveNChat lets campus customers browse the canteen menu, place pickup orders in
 
 ## Public coming-soon site
 
-The public site is a sample marketplace for North Campus. Anyone can open Customer, Kitchen, Restaurant or Admin and use **View as** to switch profiles. All state lives in the current browser tab. Each visitor has a separate sandbox with sample payments, accounts, restaurants, orders and chats.
+The public site opens on a North Campus storefront. Browse restaurants, open a menu and review your bag at checkout. Use **Workspaces** in the preview bar to switch customer profiles or open Kitchen, Restaurant, Admin and the Tour Guide. Each browser tab has its own sample payments, accounts, restaurants, orders and chats.
 
 | Workspace | What to try |
 | --- | --- |
